@@ -1,11 +1,14 @@
 'use client'
 
 import { CheckCircle2, CircleAlert } from 'lucide-react'
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import useSWR from 'swr'
 import { getWorkspace, type Workspace } from '@/app/actions/workspace'
 import type { Result } from '@/lib/session'
+import { money } from '@/lib/domain'
 import { buildView, type View } from '@/lib/view'
+
+const OCULTAR_MONTOS_KEY = 'amediasno.ocultarMontos'
 
 /** Qué ventana está abierta. Se apilan: el pago se abre encima del detalle del pedido. */
 export type ModalState =
@@ -41,6 +44,9 @@ type AppContext = {
   submit: <T>(action: Promise<Result<T>>, success?: string) => Promise<string | void>
   notify: (message: string, error?: boolean) => void
   refreshing: boolean
+  /** Oculta los importes en pantalla (privacidad). Se recuerda en este navegador. */
+  montosOcultos: boolean
+  toggleMontos: () => void
 }
 
 const Context = createContext<AppContext | null>(null)
@@ -56,6 +62,16 @@ export function AppProvider({ initial, user, section, go, children }: { initial:
   const [modals, setModals] = useState<ModalState[]>([])
   const [toasts, setToasts] = useState<Toast[]>([])
   const nextId = useRef(1)
+  const [montosOcultos, setMontosOcultos] = useState(false)
+  useEffect(() => {
+    setMontosOcultos(window.localStorage.getItem(OCULTAR_MONTOS_KEY) === '1')
+  }, [])
+  const toggleMontos = useCallback(() => {
+    setMontosOcultos((oculto) => {
+      window.localStorage.setItem(OCULTAR_MONTOS_KEY, oculto ? '0' : '1')
+      return !oculto
+    })
+  }, [])
 
   const notify = useCallback((message: string, error?: boolean) => {
     const id = nextId.current++
@@ -72,7 +88,7 @@ export function AppProvider({ initial, user, section, go, children }: { initial:
     if (success) notify(success)
   }, [mutate, notify])
 
-  const value = useMemo(() => ({ view, user, section, go, modals, open, close, submit, notify, refreshing: isValidating }), [view, user, section, go, modals, open, close, submit, notify, isValidating])
+  const value = useMemo(() => ({ view, user, section, go, modals, open, close, submit, notify, refreshing: isValidating, montosOcultos, toggleMontos }), [view, user, section, go, modals, open, close, submit, notify, isValidating, montosOcultos, toggleMontos])
 
   return (
     <Context.Provider value={value}>
@@ -86,4 +102,10 @@ export function AppProvider({ initial, user, section, go, children }: { initial:
       </div>
     </Context.Provider>
   )
+}
+
+/** Formatea un importe respetando «ocultar montos»: con el modo activo devuelve «•••••». */
+export function useMoney() {
+  const { montosOcultos } = useApp()
+  return useCallback((cents: number) => (montosOcultos ? '•••••' : money(cents)), [montosOcultos])
 }

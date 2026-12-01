@@ -7,10 +7,10 @@ import { createCashMovement, createExpense, saveCashAccount } from '@/app/action
 import { saveSupplier } from '@/app/actions/production'
 import { saveProduct } from '@/app/actions/products'
 import { BatchBadge } from '@/components/app/parts'
-import { useApp } from '@/components/app/store'
+import { useApp, useMoney } from '@/components/app/store'
 import { Button, Field, FormSection, Input, MoneyInput, Select, Textarea } from '@/components/ui/controls'
 import { FormModal, Modal } from '@/components/ui/modal'
-import { EXPENSE_CATEGORIES, STANDARD_SIZES, formatDate, hasChart, money, sortSizes, toCents, todayISO, type SizeChart } from '@/lib/domain'
+import { EXPENSE_CATEGORIES, STANDARD_SIZES, formatDate, hasChart, sortSizes, toCents, todayISO, type SizeChart } from '@/lib/domain'
 import type { OrderView } from '@/lib/view'
 import { WhatsAppLink } from '@/components/app/whatsapp-link'
 import { cn } from '@/lib/utils'
@@ -38,6 +38,7 @@ export function CustomerForm({ id }: { id?: string }) {
 const CHART_COLUMNS = ['Ancho', 'Largo', 'Manga']
 
 export function ProductForm({ id }: { id?: string }) {
+  const fmt = useMoney()
   const { view, close, submit } = useApp()
   const product = id ? view.productById.get(id) : undefined
   const [sizes, setSizes] = useState<string[]>(product?.sizes ?? [])
@@ -62,7 +63,7 @@ export function ProductForm({ id }: { id?: string }) {
 
   return (
     <FormModal open onClose={close} size="lg" icon={Shirt} title={product ? 'Editar producto' : 'Nuevo producto'} submitLabel={product ? 'Guardar cambios' : 'Guardar producto'}
-      summary={priceCents > 0 ? <>Ganás <strong className="text-slate-950">{money(priceCents - costCents)}</strong> por unidad ({Math.round(((priceCents - costCents) / priceCents) * 100)}%)</> : undefined}
+      summary={priceCents > 0 ? <>Ganás <strong className="text-slate-950">{fmt(priceCents - costCents)}</strong> por unidad ({Math.round(((priceCents - costCents) / priceCents) * 100)}%)</> : undefined}
       onSubmit={(form) => submit(saveProduct({ id, name: text(form, 'name'), category: text(form, 'category'), color: text(form, 'color'), costCents, priceCents, sizes, sizeChart: chart.columns.length ? chart : null, initialStock: product ? undefined : Object.fromEntries((ordered.length ? ordered : ['']).map((size) => [size, Number(initialStock[size] || 0)])) }), product ? 'Producto actualizado' : 'Producto guardado').then((error) => { if (!error) close(); return error })}>
       <div className="space-y-5">
         <FormSection>
@@ -204,6 +205,7 @@ export function AccountForm({ id }: { id?: string }) {
 }
 
 export function ExpenseForm({ batchId }: { batchId?: string }) {
+  const fmt = useMoney()
   const { view, close, submit } = useApp()
   const batch = batchId ? view.batches.find((item) => item.id === batchId) : undefined
   const accounts = view.accounts.filter((account) => account.active)
@@ -216,7 +218,7 @@ export function ExpenseForm({ batchId }: { batchId?: string }) {
         <Field label="Importe"><MoneyInput name="amount" required defaultValue={batch ? pesos(batch.costCents) : ''} /></Field>
         <Field label="Categoría"><Select name="category" defaultValue="factory">{Object.entries(EXPENSE_CATEGORIES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</Select></Field>
         {suppliers.length > 0 && <Field label="Proveedor" optional><Select name="supplierId" defaultValue={batch?.supplierId ?? ''}><option value="">Ninguno</option>{suppliers.map((supplier) => <option key={supplier.id} value={supplier.id}>{supplier.name}</option>)}</Select></Field>}
-        {accounts.length > 0 && <Field label="Sale de la cuenta" optional><Select name="accountId" defaultValue=""><option value="">No descontar de caja</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {money(account.balanceCents)}</option>)}</Select></Field>}
+        {accounts.length > 0 && <Field label="Sale de la cuenta" optional><Select name="accountId" defaultValue=""><option value="">No descontar de caja</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name} · {fmt(account.balanceCents)}</option>)}</Select></Field>}
         <Field label="Notas" optional className="sm:col-span-2"><Input name="notes" /></Field>
       </FormSection>
     </FormModal>

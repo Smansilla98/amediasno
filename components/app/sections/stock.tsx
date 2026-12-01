@@ -3,7 +3,7 @@
 import { Boxes, ClipboardList, FileSpreadsheet, PackageOpen, Plus, Shirt, Truck } from 'lucide-react'
 import { useState } from 'react'
 import { Card, Chips, Page, PageHeader, SearchBox, Stat } from '@/components/app/parts'
-import { useApp } from '@/components/app/store'
+import { useApp, useMoney } from '@/components/app/store'
 import { Button, EmptyState } from '@/components/ui/controls'
 import { formatDayMonth } from '@/lib/domain'
 import type { ProductView } from '@/lib/view'

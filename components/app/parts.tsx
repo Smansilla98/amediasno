@@ -1,9 +1,10 @@
 'use client'
 
+import { useMoney } from '@/components/app/store'
 import { Search, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Badge, type Tone } from '@/components/ui/controls'
-import { BATCH_STATUS, ORDER_STATUS, PAYMENT_STATUS, labelOf, money } from '@/lib/domain'
+import { BATCH_STATUS, ORDER_STATUS, PAYMENT_STATUS, labelOf } from '@/lib/domain'
 import { cn } from '@/lib/utils'
 
 export function Page({ children }: { children: ReactNode }) {
@@ -108,10 +109,17 @@ const BATCH_TONE: Record<string, Tone> = { requested: 'amber', in_production: 's
 export const OrderBadge = ({ status }: { status: string }) => <Badge tone={ORDER_TONE[status]}>{labelOf(ORDER_STATUS, status)}</Badge>
 export const BatchBadge = ({ status }: { status: string }) => <Badge tone={BATCH_TONE[status]}>{labelOf(BATCH_STATUS, status)}</Badge>
 export function PaymentBadge({ status, balanceCents }: { status: string; balanceCents?: number }) {
-  return <Badge tone={PAYMENT_TONE[status]}>{labelOf(PAYMENT_STATUS, status)}{status === 'partial' && balanceCents ? <span className="font-normal opacity-80">· falta {money(balanceCents)}</span> : null}</Badge>
+  const fmt = useMoney()
+  return <Badge tone={PAYMENT_TONE[status]}>{labelOf(PAYMENT_STATUS, status)}{status === 'partial' && balanceCents ? <span className="font-normal opacity-80">· falta {fmt(balanceCents)}</span> : null}</Badge>
 }
 
 /** Barras horizontales simples para comparar importes. */
 export function Bar({ value, max, className }: { value: number; max: number; className?: string }) {
   return <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"><div className={cn('h-full rounded-full bg-slate-900', className)} style={{ width: `${max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0}%` }} /></div>
+}
+
+/** Importe en pantalla. Respeta el botón «ocultar montos» del encabezado. */
+export function Monto({ cents, className }: { cents: number; className?: string }) {
+  const fmt = useMoney()
+  return <span className={className}>{fmt(cents)}</span>
 }

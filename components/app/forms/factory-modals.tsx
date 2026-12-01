@@ -5,11 +5,11 @@ import { useState } from 'react'
 import { assignOrdersToBatch, deleteBatch, receiveBatch, removeOrderFromBatch, saveBatch, setBatchStatus } from '@/app/actions/production'
 import { emptyLine, filledLines, lineFrom, ProductLines, type Line } from '@/components/app/forms/product-lines'
 import { BatchBadge } from '@/components/app/parts'
-import { useApp } from '@/components/app/store'
+import { useApp, useMoney } from '@/components/app/store'
 import { WhatsAppLink } from '@/components/app/whatsapp-link'
 import { Button, Field, FormSection, Input, Select } from '@/components/ui/controls'
 import { FormModal, Modal } from '@/components/ui/modal'
-import { formatDate, money, todayISO } from '@/lib/domain'
+import { formatDate, todayISO } from '@/lib/domain'
 import type { OrderView } from '@/lib/view'
 import { cn } from '@/lib/utils'
 
@@ -82,6 +82,7 @@ export function BatchForm({ id, orderIds }: { id?: string; orderIds?: string[] }
 }
 
 export function BatchDetail({ id }: { id: string }) {
+  const fmt = useMoney()
   const { view, close, open, submit, notify } = useApp()
   const batch = view.batches.find((item) => item.id === id)
   const candidates = pendingOrders(view.orders)
@@ -114,7 +115,7 @@ export function BatchDetail({ id }: { id: string }) {
               <ul className="divide-y divide-slate-100">
                 {batch.lines.map((line) => <li key={`${line.productId}-${line.size}`} className="flex items-center gap-3 px-3.5 py-2.5"><span className="flex h-7 min-w-9 items-center justify-center rounded-lg bg-slate-950 px-1.5 text-xs font-bold tabular-nums text-white">{line.quantity}</span><span className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900">{line.name}</span>{line.size && <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-xs font-semibold text-slate-700">{line.size}</span>}</li>)}
               </ul>
-              <div className="flex justify-between border-t border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm"><span className="font-semibold text-slate-900">{batch.units} unidades{batch.stockUnits > 0 && <span className="font-normal text-slate-500"> · {batch.stockUnits} para stock</span>}</span>{batch.costCents > 0 && <span className="tabular-nums text-slate-600">Costo {money(batch.costCents)}</span>}</div>
+              <div className="flex justify-between border-t border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm"><span className="font-semibold text-slate-900">{batch.units} unidades{batch.stockUnits > 0 && <span className="font-normal text-slate-500"> · {batch.stockUnits} para stock</span>}</span>{batch.costCents > 0 && <span className="tabular-nums text-slate-600">Costo {fmt(batch.costCents)}</span>}</div>
             </div>
           ) : <p className="rounded-xl border border-dashed border-slate-300 px-3.5 py-3 text-sm text-slate-500">Este pedido no tiene productos.</p>}
           <div className="mt-3"><WhatsAppLink phone={batch.supplierContact} label="Enviar pedido por WhatsApp" message={message} /></div>

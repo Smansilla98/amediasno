@@ -4,11 +4,11 @@ import { Ban, Check, CircleDollarSign, Factory, MessageCircle, MoreHorizontal, P
 import { useMemo, useState } from 'react'
 import { createOrder, recordPayment, setOrderStatus, updateOrder, voidPayment } from '@/app/actions/orders'
 import { emptyLine, filledLines, lineFrom, linesTotal, ProductLines, useLineStock, type Line } from '@/components/app/forms/product-lines'
-import { useApp } from '@/components/app/store'
+import { useApp, useMoney } from '@/components/app/store'
 import { OrderBadge, PaymentBadge } from '@/components/app/parts'
 import { ActionMenu, Button, Field, FormSection, Input, MoneyInput, Select, Textarea } from '@/components/ui/controls'
 import { FormModal, Modal } from '@/components/ui/modal'
-import { ORDER_STATUS, PAYMENT_METHODS, formatDate, money, toCents, todayISO, type OrderStatus } from '@/lib/domain'
+import { ORDER_STATUS, PAYMENT_METHODS, formatDate, toCents, todayISO, type OrderStatus } from '@/lib/domain'
 import { whatsappUrl } from '@/lib/whatsapp'
 import { cn } from '@/lib/utils'
 
@@ -23,6 +23,7 @@ const FULFILLMENT: { value: Fulfillment; title: string; body: string; needsStock
 ]
 
 export function OrderForm() {
+  const fmt = useMoney()
   const { view, close, submit, open } = useApp()
   const products = view.products.filter((product) => product.active)
   const accounts = view.accounts.filter((account) => account.active)
@@ -45,7 +46,7 @@ export function OrderForm() {
   return (
     <FormModal
       open onClose={close} size="lg" icon={ShoppingBag} title="Nueva venta" description="El código se asigna solo al guardar." submitLabel={fulfillment === 'delivered' ? 'Guardar y entregar' : fulfillment === 'ready' ? 'Guardar y reservar' : 'Guardar venta'}
-      summary={<span className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 tabular-nums"><span>Total <strong className="text-base text-slate-950">{money(totalCents)}</strong></span>{depositCents > 0 && <span className="text-slate-500">Saldo {money(Math.max(0, totalCents - depositCents))}</span>}</span>}
+      summary={<span className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 tabular-nums"><span>Total <strong className="text-base text-slate-950">{fmt(totalCents)}</strong></span>{depositCents > 0 && <span className="text-slate-500">Saldo {fmt(Math.max(0, totalCents - depositCents))}</span>}</span>}
       onSubmit={(form) => submit(createOrder({
         fulfillment,
         customerId: newCustomer ? undefined : text(form, 'customerId') || undefined,
@@ -121,6 +122,7 @@ export function OrderForm() {
 }
 
 export function OrderEditForm({ id }: { id: string }) {
+  const fmt = useMoney()
   const { view, close, submit } = useApp()
   const order = view.orderById.get(id)
   const editItems = order?.status === 'pending' && order.items.length > 0
@@ -128,7 +130,7 @@ export function OrderEditForm({ id }: { id: string }) {
   if (!order) return null
   return (
     <FormModal open onClose={close} size={editItems ? 'lg' : 'md'} icon={Pencil} title={`Editar ${order.code}`} description={editItems ? 'Podés corregir productos, talles y precios mientras la venta está pendiente.' : 'Los productos solo se cambian con la venta pendiente.'} submitLabel="Guardar cambios"
-      summary={editItems ? <>Nuevo total <strong className="text-slate-950">{money(linesTotal(lines))}</strong></> : undefined}
+      summary={editItems ? <>Nuevo total <strong className="text-slate-950">{fmt(linesTotal(lines))}</strong></> : undefined}
       onSubmit={(form) => submit(updateOrder({ id, firstName: text(form, 'firstName'), lastName: text(form, 'lastName'), block: text(form, 'block'), professor: text(form, 'professor'), venue: text(form, 'venue'), deliveryDate: text(form, 'deliveryDate'), notes: text(form, 'notes'), items: editItems ? toItems(lines) : undefined }), 'Venta actualizada').then((error) => { if (!error) close(); return error })}>
       <div className="space-y-5">
         {editItems && <section><h3 className="mb-3 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Productos</h3><ProductLines lines={lines} onChange={setLines} withPrice showStock excludeOrderId={id} /></section>}
@@ -147,6 +149,7 @@ export function OrderEditForm({ id }: { id: string }) {
 }
 
 export function PaymentForm({ orderId }: { orderId: string }) {
+  const fmt = useMoney()
   const { view, close, submit } = useApp()
   const order = view.orderById.get(orderId)
   const accounts = view.accounts.filter((account) => account.active)
@@ -155,11 +158,11 @@ export function PaymentForm({ orderId }: { orderId: string }) {
   const cents = toCents(value) || 0
   return (
     <FormModal open onClose={close} size="sm" icon={CircleDollarSign} title="Registrar pago" description={`${order.code} · ${order.customerName}`} submitLabel="Registrar pago" submitDisabled={cents <= 0}
-      summary={cents > 0 && cents < order.balanceCents ? <>Quedará un saldo de <strong>{money(order.balanceCents - cents)}</strong></> : undefined}
+      summary={cents > 0 && cents < order.balanceCents ? <>Quedará un saldo de <strong>{fmt(order.balanceCents - cents)}</strong></> : undefined}
       onSubmit={(form) => submit(recordPayment({ orderId, amountCents: cents, method: text(form, 'method'), accountId: text(form, 'accountId') || undefined, notes: text(form, 'notes') }), 'Pago registrado').then((error) => { if (!error) close(); return error })}>
       <div className="space-y-4">
         <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-xl border border-slate-200 bg-slate-50 text-center">
-          {[['Total', order.totalCents], ['Pagado', order.paidCents], ['Saldo', order.balanceCents]].map(([label, amount]) => <div key={label} className="px-2 py-3"><p className="text-[11px] font-medium text-slate-500">{label}</p><p className="mt-0.5 text-sm font-bold tabular-nums text-slate-950">{money(Number(amount))}</p></div>)}
+          {[['Total', order.totalCents], ['Pagado', order.paidCents], ['Saldo', order.balanceCents]].map(([label, amount]) => <div key={label} className="px-2 py-3"><p className="text-[11px] font-medium text-slate-500">{label}</p><p className="mt-0.5 text-sm font-bold tabular-nums text-slate-950">{fmt(Number(amount))}</p></div>)}
         </div>
         <Field label="Importe"><MoneyInput value={value} onChange={(event) => setValue(event.target.value)} required autoFocus className="h-12 text-lg font-semibold sm:h-12 sm:text-lg" /></Field>
         <Field label="Medio de pago"><Select name="method" defaultValue="Efectivo">{PAYMENT_METHODS.map((item) => <option key={item}>{item}</option>)}</Select></Field>
@@ -178,6 +181,7 @@ const STEPS: { status: OrderStatus; label: string }[] = [
 ]
 
 export function OrderDetail({ id }: { id: string }) {
+  const fmt = useMoney()
   const { view, close, open, submit, notify } = useApp()
   const order = view.orderById.get(id)
   const payments = useMemo(() => view.payments.filter((payment) => payment.orderId === id), [view.payments, id])
@@ -216,7 +220,7 @@ export function OrderDetail({ id }: { id: string }) {
             { label: 'Liberar reserva (volver a pendiente)', icon: Undo2, hidden: order.status !== 'ready', onSelect: () => change('pending', 'Reserva liberada: la venta quedó pendiente') },
             { label: 'Deshacer entrega', icon: Undo2, hidden: order.status !== 'delivered', onSelect: () => change('ready', 'Entrega deshecha: las unidades volvieron al stock reservadas') },
             { label: 'Retomar venta', icon: RotateCcw, hidden: !cancelled, onSelect: () => change('pending', 'Venta retomada como pendiente') },
-            { label: 'Cancelar venta', icon: Ban, danger: true, hidden: cancelled, onSelect: () => open({ type: 'confirm', title: `¿Cancelar ${order.code}?`, confirmLabel: 'Cancelar venta', danger: true, body: <>Deja de contar en ventas{order.status === 'ready' ? ' y se libera la reserva' : ''}{order.status === 'delivered' ? ' y las unidades vuelven al stock' : ''}{inFactory ? '. Lo encargado a fábrica queda como reposición' : ''}.{order.paidCents > 0 && <> Los <strong>{money(order.paidCents)}</strong> cobrados quedan registrados: si los devolvés, anulá esos pagos.</>}</>, run: () => change('cancelled', 'Venta cancelada') }) },
+            { label: 'Cancelar venta', icon: Ban, danger: true, hidden: cancelled, onSelect: () => open({ type: 'confirm', title: `¿Cancelar ${order.code}?`, confirmLabel: 'Cancelar venta', danger: true, body: <>Deja de contar en ventas{order.status === 'ready' ? ' y se libera la reserva' : ''}{order.status === 'delivered' ? ' y las unidades vuelven al stock' : ''}{inFactory ? '. Lo encargado a fábrica queda como reposición' : ''}.{order.paidCents > 0 && <> Los <strong>{fmt(order.paidCents)}</strong> cobrados quedan registrados: si los devolvés, anulá esos pagos.</>}</>, run: () => change('cancelled', 'Venta cancelada') }) },
           ]} />
         </div>
         {!cancelled && order.balanceCents > 0 && <Button variant="secondary" className="px-3 sm:px-4" onClick={() => open({ type: 'payment', orderId: id })}><WalletCards className="hidden size-4 sm:block" /> Registrar pago</Button>}
@@ -255,8 +259,8 @@ export function OrderDetail({ id }: { id: string }) {
                     return (
                       <li key={item.id} className="flex items-center gap-3 px-3.5 py-3">
                         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs font-bold tabular-nums text-slate-700">{item.quantity}×</span>
-                        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{item.name}</p><p className="text-xs text-slate-500">{[item.size && `Talle ${item.size}`, item.color, `${money(item.unitPriceCents)} c/u`].filter(Boolean).join(' · ')}{free !== null && <span className={cn('ml-1 font-semibold', free >= item.quantity ? 'text-emerald-700' : 'text-amber-700')}>· {free} en stock</span>}</p></div>
-                        <p className="text-sm font-semibold tabular-nums text-slate-900">{money(item.unitPriceCents * item.quantity)}</p>
+                        <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold text-slate-900">{item.name}</p><p className="text-xs text-slate-500">{[item.size && `Talle ${item.size}`, item.color, `${fmt(item.unitPriceCents)} c/u`].filter(Boolean).join(' · ')}{free !== null && <span className={cn('ml-1 font-semibold', free >= item.quantity ? 'text-emerald-700' : 'text-amber-700')}>· {free} en stock</span>}</p></div>
+                        <p className="text-sm font-semibold tabular-nums text-slate-900">{fmt(item.unitPriceCents * item.quantity)}</p>
                       </li>
                     )
                   })}
@@ -270,8 +274,8 @@ export function OrderDetail({ id }: { id: string }) {
                 <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200">
                   {payments.map((payment) => (
                     <li key={payment.id} className="flex items-center gap-3 px-3.5 py-2.5">
-                      <div className="min-w-0 flex-1"><p className="text-sm font-semibold tabular-nums text-slate-900">{money(payment.amountCents)}</p><p className="truncate text-xs text-slate-500">{formatDate(payment.paidAt)} · {payment.method}{payment.notes ? ` · ${payment.notes}` : ''}</p></div>
-                      <button onClick={() => open({ type: 'confirm', title: '¿Anular este pago?', confirmLabel: 'Anular pago', danger: true, body: <>Se quita el pago de <strong>{money(payment.amountCents)}</strong> y el saldo vuelve a la venta. Si había entrado en una cuenta de caja, también se descuenta de ahí.</>, run: async () => { const error = await submit(voidPayment(payment.id), 'Pago anulado'); if (error) notify(error, true); return !error } })} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-500 outline-none hover:bg-red-50 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-slate-950">Anular</button>
+                      <div className="min-w-0 flex-1"><p className="text-sm font-semibold tabular-nums text-slate-900">{fmt(payment.amountCents)}</p><p className="truncate text-xs text-slate-500">{formatDate(payment.paidAt)} · {payment.method}{payment.notes ? ` · ${payment.notes}` : ''}</p></div>
+                      <button onClick={() => open({ type: 'confirm', title: '¿Anular este pago?', confirmLabel: 'Anular pago', danger: true, body: <>Se quita el pago de <strong>{fmt(payment.amountCents)}</strong> y el saldo vuelve a la venta. Si había entrado en una cuenta de caja, también se descuenta de ahí.</>, run: async () => { const error = await submit(voidPayment(payment.id), 'Pago anulado'); if (error) notify(error, true); return !error } })} className="rounded-lg px-2 py-1.5 text-xs font-semibold text-slate-500 outline-none hover:bg-red-50 hover:text-red-600 focus-visible:ring-2 focus-visible:ring-slate-950">Anular</button>
                     </li>
                   ))}
                 </ul>
@@ -281,12 +285,12 @@ export function OrderDetail({ id }: { id: string }) {
 
           <div className="space-y-6">
             <section className="rounded-xl border border-slate-200 bg-slate-50 p-4">
-              <div className="flex items-baseline justify-between"><span className="text-sm text-slate-600">Total</span><span className="text-xl font-bold tabular-nums text-slate-950">{money(order.totalCents)}</span></div>
+              <div className="flex items-baseline justify-between"><span className="text-sm text-slate-600">Total</span><span className="text-xl font-bold tabular-nums text-slate-950">{fmt(order.totalCents)}</span></div>
               <div className="mt-3 h-2 overflow-hidden rounded-full bg-slate-200"><div className="h-full rounded-full bg-emerald-500" style={{ width: `${paidPct}%` }} /></div>
               <dl className="mt-3 space-y-1.5 text-sm">
-                <div className="flex justify-between"><dt className="text-slate-600">Pagado</dt><dd className="font-semibold tabular-nums text-emerald-700">{money(order.paidCents)}</dd></div>
-                <div className="flex justify-between"><dt className="text-slate-600">Saldo</dt><dd className={cn('font-semibold tabular-nums', order.balanceCents > 0 ? 'text-amber-700' : 'text-slate-900')}>{money(order.balanceCents)}</dd></div>
-                {order.costCents > 0 && <div className="flex justify-between border-t border-slate-200 pt-1.5"><dt className="text-slate-600">Ganancia estimada</dt><dd className="font-semibold tabular-nums text-slate-900">{money(order.totalCents - order.costCents)}</dd></div>}
+                <div className="flex justify-between"><dt className="text-slate-600">Pagado</dt><dd className="font-semibold tabular-nums text-emerald-700">{fmt(order.paidCents)}</dd></div>
+                <div className="flex justify-between"><dt className="text-slate-600">Saldo</dt><dd className={cn('font-semibold tabular-nums', order.balanceCents > 0 ? 'text-amber-700' : 'text-slate-900')}>{fmt(order.balanceCents)}</dd></div>
+                {order.costCents > 0 && <div className="flex justify-between border-t border-slate-200 pt-1.5"><dt className="text-slate-600">Ganancia estimada</dt><dd className="font-semibold tabular-nums text-slate-900">{fmt(order.totalCents - order.costCents)}</dd></div>}
               </dl>
             </section>
 

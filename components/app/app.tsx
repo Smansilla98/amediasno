@@ -1,7 +1,7 @@
 'use client'
 
 import Image from 'next/image'
-import { BarChart3, Boxes, Download, Factory, FileSpreadsheet, Landmark, LayoutDashboard, LoaderCircle, Menu as MenuIcon, Plus, Receipt, Shirt, ShoppingBag, Truck, UserRound, Users, WalletCards, type LucideIcon } from 'lucide-react'
+import { BarChart3, Boxes, Download, Eye, EyeOff, Factory, FileSpreadsheet, Landmark, LayoutDashboard, LoaderCircle, Menu as MenuIcon, Plus, Receipt, Shirt, ShoppingBag, Truck, UserRound, Users, WalletCards, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Workspace } from '@/app/actions/workspace'
 import { BatchDetail, BatchForm } from '@/components/app/forms/factory-modals'
@@ -52,7 +52,7 @@ export function App({ initial, user, section: initialSection }: { initial: Works
 }
 
 function Shell() {
-  const { section, go, view, user, open, refreshing } = useApp()
+  const { section, go, view, user, open, refreshing, montosOcultos, toggleMontos } = useApp()
   const current = sectionOf(section)
   const View = current.view
   const badge = (id: string) => id === 'pedidos' ? view.totals.open : id === 'stock' ? view.totals.deliverable : id === 'tandas' ? view.totals.unbatched : id === 'pagos' ? view.totals.owing : 0
@@ -95,6 +95,9 @@ function Shell() {
             {refreshing && <LoaderCircle aria-label="Actualizando" className="size-4 shrink-0 animate-spin text-slate-400" />}
           </div>
           <div className="flex shrink-0 items-center gap-2">
+            <Button variant="secondary" onClick={toggleMontos} aria-pressed={montosOcultos} aria-label={montosOcultos ? 'Mostrar montos' : 'Ocultar montos'} title={montosOcultos ? 'Mostrar montos' : 'Ocultar montos'}>
+              {montosOcultos ? <EyeOff className="size-4" /> : <Eye className="size-4" />}<span className="hidden sm:inline">{montosOcultos ? 'Mostrar montos' : 'Ocultar montos'}</span>
+            </Button>
             {current.exports && <ActionMenu label={`Descargar ${EXPORTS.find(([kind]) => kind === current.exports)?.[1].toLowerCase()}`} trigger={<Button variant="secondary" aria-label="Descargar"><Download className="size-4" /><span className="hidden sm:inline">Descargar</span></Button>} actions={FORMATS.map(([format, label]) => ({ label, onSelect: () => download(current.exports!, format) }))} />}
             <div className="hidden lg:block">
               <ActionMenu label="Cargar" trigger={<Button><Plus className="size-4" /> Nuevo</Button>} actions={[

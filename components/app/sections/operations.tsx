@@ -4,10 +4,10 @@ import { Archive, ArchiveRestore, Boxes, CircleDollarSign, Clock, FileSpreadshee
 import { useMemo, useState } from 'react'
 import { deleteCustomer } from '@/app/actions/customers'
 import { deleteProduct, setProductActive } from '@/app/actions/products'
-import { Card, Chips, DataTable, OrderBadge, Page, PageHeader, PaymentBadge, SearchBox, Stat, type Column } from '@/components/app/parts'
-import { useApp } from '@/components/app/store'
+import { Card, Chips, DataTable, OrderBadge, Page, PageHeader, Monto, PaymentBadge, SearchBox, Stat, type Column } from '@/components/app/parts'
+import { useApp, useMoney } from '@/components/app/store'
 import { ActionMenu, Badge, Button, EmptyState } from '@/components/ui/controls'
-import { ORDER_STATUS, formatDate, formatDayMonth, hasChart, money } from '@/lib/domain'
+import { ORDER_STATUS, formatDate, formatDayMonth, hasChart } from '@/lib/domain'
 import type { CustomerView, OrderView, ProductView } from '@/lib/view'
 import { WhatsAppLink } from '@/components/app/whatsapp-link'
 import { cn } from '@/lib/utils'
@@ -23,21 +23,25 @@ const orderColumns: Column<OrderView>[] = [
   { header: 'Productos', className: 'max-w-[280px]', cell: (order) => <p className="truncate text-slate-600" title={order.summary}>{order.summary}</p> },
   { header: 'Estado', cell: (order) => <OrderBadge status={order.status} /> },
   { header: 'Pago', cell: (order) => order.status === 'cancelled' ? <span className="text-slate-400">—</span> : <PaymentBadge status={order.paymentStatus} balanceCents={order.balanceCents} /> },
-  { header: 'Total', align: 'right', cell: (order) => <span className="font-semibold text-slate-900">{money(order.totalCents)}</span> },
+  { header: 'Total', align: 'right', cell: (order) => <Monto cents={order.totalCents} className="font-semibold text-slate-900" /> },
 ]
 
-const OrderCard = ({ order }: { order: OrderView }) => (
+const OrderCard = ({ order }: { order: OrderView }) => {
+  const fmt = useMoney()
+  return (
   <div className="flex items-start justify-between gap-3">
     <div className="min-w-0">
       <p className="truncate text-sm font-semibold text-slate-900">{order.customerName}</p>
       <p className="mt-0.5 truncate text-xs text-slate-500">{order.code} · {order.summary}</p>
       <div className="mt-2 flex flex-wrap gap-1.5"><OrderBadge status={order.status} />{order.status !== 'cancelled' && <PaymentBadge status={order.paymentStatus} balanceCents={order.balanceCents} />}</div>
     </div>
-    <p className="shrink-0 text-sm font-bold tabular-nums text-slate-900">{money(order.totalCents)}</p>
+    <p className="shrink-0 text-sm font-bold tabular-nums text-slate-900">{fmt(order.totalCents)}</p>
   </div>
-)
+  )
+}
 
 export function Overview() {
+  const fmt = useMoney()
   const { view, open, go, user } = useApp()
   const { totals, month, months } = view
   const max = Math.max(1, ...months.flatMap((item) => [item.collectedCents, item.expensesCents]))
@@ -74,9 +78,9 @@ export function Overview() {
     <Page>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Ventas en curso" value={totals.open} detail={`${month.orders} cargadas este mes`} icon={ShoppingBag} tone="indigo" onClick={() => go('pedidos')} />
-        <Stat label="Cobrado este mes" value={money(month.collectedCents)} detail={`Ventas del mes ${money(month.salesCents)}`} icon={CircleDollarSign} tone="lime" onClick={() => go('pagos')} />
-        <Stat label="Por cobrar" value={money(totals.receivableCents)} detail={totals.owing ? `${totals.owing} ventas con saldo` : 'Nada pendiente'} icon={WalletCards} tone="amber" onClick={() => go('pagos')} />
-        <Stat label="Ganancia del mes" value={month.costCents > 0 ? money(profit) : '—'} detail={month.costCents > 0 && month.salesCents > 0 ? `${Math.round((profit / month.salesCents) * 100)}% de margen sobre ventas` : 'Cargá costos en el catálogo'} icon={TrendingUp} tone="emerald" onClick={() => go('reportes')} />
+        <Stat label="Cobrado este mes" value={fmt(month.collectedCents)} detail={`Ventas del mes ${fmt(month.salesCents)}`} icon={CircleDollarSign} tone="lime" onClick={() => go('pagos')} />
+        <Stat label="Por cobrar" value={fmt(totals.receivableCents)} detail={totals.owing ? `${totals.owing} ventas con saldo` : 'Nada pendiente'} icon={WalletCards} tone="amber" onClick={() => go('pagos')} />
+        <Stat label="Ganancia del mes" value={month.costCents > 0 ? fmt(profit) : '—'} detail={month.costCents > 0 && month.salesCents > 0 ? `${Math.round((profit / month.salesCents) * 100)}% de margen sobre ventas` : 'Cargá costos en el catálogo'} icon={TrendingUp} tone="emerald" onClick={() => go('reportes')} />
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
@@ -98,7 +102,7 @@ export function Overview() {
             <div className="px-5 pb-5 pt-4">
               <div className="flex h-36 items-end gap-2.5">
                 {months.map((item) => (
-                  <div key={item.key} className="flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${item.label}: cobrado ${money(item.collectedCents)} · gastado ${money(item.expensesCents)}`}>
+                  <div key={item.key} className="flex h-full flex-1 flex-col items-center justify-end gap-2" title={`${item.label}: cobrado ${fmt(item.collectedCents)} · gastado ${fmt(item.expensesCents)}`}>
                     <div className="flex h-full w-full items-end justify-center gap-1">
                       <div className="w-1/2 max-w-4 rounded-t bg-slate-900" style={{ height: `${Math.max(item.collectedCents ? 3 : 0, (item.collectedCents / max) * 100)}%` }} />
                       <div className="w-1/2 max-w-4 rounded-t bg-amber-400" style={{ height: `${Math.max(item.expensesCents ? 3 : 0, (item.expensesCents / max) * 100)}%` }} />
@@ -107,7 +111,7 @@ export function Overview() {
                   </div>
                 ))}
               </div>
-              <div className="mt-4 flex gap-4 border-t border-slate-100 pt-3 text-xs text-slate-600"><span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-slate-900" />Cobros</span><span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-amber-400" />Gastos</span><span className="ml-auto font-semibold text-slate-900">En caja {money(totals.cashCents)}</span></div>
+              <div className="mt-4 flex gap-4 border-t border-slate-100 pt-3 text-xs text-slate-600"><span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-slate-900" />Cobros</span><span className="flex items-center gap-1.5"><span className="size-2.5 rounded-sm bg-amber-400" />Gastos</span><span className="ml-auto font-semibold text-slate-900">En caja {fmt(totals.cashCents)}</span></div>
             </div>
           </Card>
         </div>
@@ -139,6 +143,7 @@ export function Orders() {
 }
 
 export function Customers() {
+  const fmt = useMoney()
   const { view, open, submit, notify } = useApp()
   const [query, setQuery] = useState('')
   const rows = view.customers.filter((customer) => matches(query, customer.name, customer.phone, customer.email))
@@ -160,11 +165,11 @@ export function Customers() {
             { header: 'Cliente', cell: (customer) => <p className="font-semibold text-slate-900">{customer.name}</p> },
             { header: 'Contacto', cell: (customer) => <div><span className="text-slate-600">{customer.phone || customer.email || '—'}</span><WhatsAppLink phone={customer.phone} /></div> },
             { header: 'Compras', align: 'right', cell: (customer) => customer.orderCount },
-            { header: 'Comprado', align: 'right', cell: (customer) => money(customer.totalCents) },
-            { header: 'Debe', align: 'right', cell: (customer) => customer.balanceCents > 0 ? <span className="font-semibold text-amber-700">{money(customer.balanceCents)}</span> : <span className="text-slate-400">—</span> },
+            { header: 'Comprado', align: 'right', cell: (customer) => fmt(customer.totalCents) },
+            { header: 'Debe', align: 'right', cell: (customer) => customer.balanceCents > 0 ? <span className="font-semibold text-amber-700">{fmt(customer.balanceCents)}</span> : <span className="text-slate-400">—</span> },
             { header: '', align: 'right', cell: menu },
           ]}
-          card={(customer) => <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{customer.name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{customer.phone || customer.email || 'Sin contacto'} · {customer.orderCount} compras</p><WhatsAppLink phone={customer.phone} /></div>{customer.balanceCents > 0 ? <Badge tone="amber">Debe {money(customer.balanceCents)}</Badge> : <span className="text-sm font-semibold tabular-nums text-slate-700">{money(customer.totalCents)}</span>}</div>}
+          card={(customer) => <div className="flex items-center justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{customer.name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{customer.phone || customer.email || 'Sin contacto'} · {customer.orderCount} compras</p><WhatsAppLink phone={customer.phone} /></div>{customer.balanceCents > 0 ? <Badge tone="amber">Debe {fmt(customer.balanceCents)}</Badge> : <span className="text-sm font-semibold tabular-nums text-slate-700">{fmt(customer.totalCents)}</span>}</div>}
           empty={view.customers.length ? <EmptyState icon={Users} title="Ningún cliente coincide" /> : <EmptyState icon={Users} title="Todavía no hay clientes" action={<Button onClick={() => open({ type: 'customer' })}><Plus className="size-4" /> Cargar un cliente</Button>}>También podés cargarlos al hacer una venta.</EmptyState>} />
       </Card>
     </Page>
@@ -172,6 +177,7 @@ export function Customers() {
 }
 
 export function Catalog() {
+  const fmt = useMoney()
   const { view, open, submit, notify, go } = useApp()
   const [query, setQuery] = useState('')
   const [showArchived, setShowArchived] = useState(false)
@@ -203,14 +209,14 @@ export function Catalog() {
         <DataTable rows={rows} onRowClick={(product) => open({ type: 'product', id: product.id })}
           columns={[
             { header: 'Producto', cell: (product) => <><p className="flex items-center gap-2 font-semibold text-slate-900">{product.name}{hasChart(product.sizeChart) && <Ruler aria-label="Tiene tabla de medidas" className="size-3.5 text-slate-400" />}</p><p className="text-xs text-slate-500">{[product.category, product.color, product.sizes.join(' / ')].filter(Boolean).join(' · ')}</p></> },
-            { header: 'Costo', align: 'right', cell: (product) => <span className="text-slate-600">{money(product.costCents)}</span> },
-            { header: 'Precio', align: 'right', cell: (product) => <span className="font-semibold text-slate-900">{money(product.priceCents)}</span> },
+            { header: 'Costo', align: 'right', cell: (product) => <span className="text-slate-600">{fmt(product.costCents)}</span> },
+            { header: 'Precio', align: 'right', cell: (product) => <span className="font-semibold text-slate-900">{fmt(product.priceCents)}</span> },
             { header: 'Margen', align: 'right', cell: (product) => product.marginPct === null ? '—' : <Badge tone={product.marginPct >= 40 ? 'green' : product.marginPct >= 20 ? 'amber' : 'red'}>{product.marginPct}%</Badge> },
             { header: 'Disponible', align: 'right', cell: (product) => <div><strong className={product.availableStock ? 'text-emerald-700' : 'text-slate-400'}>{product.availableStock} u.</strong><p className="text-xs text-slate-500">{product.inventory.filter((row) => row.available > 0).map((row) => `${row.size || 'Único'}: ${row.available}`).join(' · ') || 'Sin stock'}</p></div> },
             { header: 'En camino', align: 'right', cell: (product) => product.requestedStock > 0 ? <span className="text-amber-700">{product.requestedStock} u.</span> : <span className="text-slate-400">—</span> },
             { header: '', align: 'right', cell: menu },
           ]}
-          card={(product) => <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{product.name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{[product.category, product.color, product.sizes.join(' / ')].filter(Boolean).join(' · ')}</p><p className="mt-1.5 text-xs text-slate-600">Disponibles <strong>{product.availableStock}</strong>{product.reservedStock > 0 && <> · reservadas {product.reservedStock}</>}{product.requestedStock > 0 && <> · en camino <strong className="text-amber-700">{product.requestedStock}</strong></>}</p></div><div className="shrink-0 text-right"><p className="text-sm font-bold tabular-nums text-slate-900">{money(product.priceCents)}</p>{product.marginPct !== null && <p className="text-xs text-slate-500">{product.marginPct}% margen</p>}</div></div>}
+          card={(product) => <div className="flex items-start justify-between gap-3"><div className="min-w-0"><p className="truncate text-sm font-semibold text-slate-900">{product.name}</p><p className="mt-0.5 truncate text-xs text-slate-500">{[product.category, product.color, product.sizes.join(' / ')].filter(Boolean).join(' · ')}</p><p className="mt-1.5 text-xs text-slate-600">Disponibles <strong>{product.availableStock}</strong>{product.reservedStock > 0 && <> · reservadas {product.reservedStock}</>}{product.requestedStock > 0 && <> · en camino <strong className="text-amber-700">{product.requestedStock}</strong></>}</p></div><div className="shrink-0 text-right"><p className="text-sm font-bold tabular-nums text-slate-900">{fmt(product.priceCents)}</p>{product.marginPct !== null && <p className="text-xs text-slate-500">{product.marginPct}% margen</p>}</div></div>}
           empty={view.products.length ? <EmptyState icon={Shirt} title="Ningún producto coincide" /> : <EmptyState icon={Shirt} title="Todavía no hay productos" action={<div className="flex flex-wrap justify-center gap-2"><Button onClick={() => open({ type: 'import', kind: 'products' })}><FileSpreadsheet className="size-4" /> Importar desde Excel</Button><Button variant="secondary" onClick={() => open({ type: 'product' })}><Plus className="size-4" /> Cargar uno</Button></div>}>Cargá lo que vendés con su costo, precio, talles y stock. Si ya lo tenés en una planilla, importala de una vez.</EmptyState>} />
       </Card>
     </Page>
