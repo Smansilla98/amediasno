@@ -1,5 +1,22 @@
 import type { Workspace } from '@/app/actions/workspace'
-import { fullName, monthKey } from '@/lib/domain'
+import { dayKey, fullName, monthKey } from '@/lib/domain'
+
+/** Días 'AAAA-MM-DD' de Argentina, los dos incluidos. Vacío: sin límite. */
+export type Period = { from?: string; to?: string }
+
+/** Ventas, cobros, gastos, movimientos y pedidos a fábrica de un período. Lo demás (productos, clientes, cuentas) queda entero. */
+export function inPeriod(w: Workspace, { from, to }: Period): Workspace {
+  if (!from && !to) return w
+  const inside = (value: Date | string) => { const day = dayKey(value); return (!from || day >= from) && (!to || day <= to) }
+  return {
+    ...w,
+    orders: w.orders.filter((row) => inside(row.createdAt)),
+    payments: w.payments.filter((row) => inside(row.paidAt)),
+    expenses: w.expenses.filter((row) => inside(row.paidAt)),
+    movements: w.movements.filter((row) => inside(row.occurredAt)),
+    batches: w.batches.filter((row) => inside(row.requestedAt)),
+  }
+}
 
 /** Datos derivados que usan las pantallas. Función pura: se recalcula cuando cambia el workspace. */
 export function buildView(w: Workspace) {

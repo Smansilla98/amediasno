@@ -79,6 +79,8 @@ export const formatDayMonth = (value: Date | string) => dayMonthFormat.format(ne
 
 /** Fecha de hoy en Argentina como 'AAAA-MM-DD'. */
 export const todayISO = () => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date())
+/** Día en Argentina ('AAAA-MM-DD') en que cae una fecha. */
+export const dayKey = (value: Date | string) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date(value))
 export const monthKey = (value: Date | string) => new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit' }).format(new Date(value)).slice(0, 7)
 
 export const fullName = (first?: string | null, last?: string | null) => `${first ?? ''} ${last ?? ''}`.trim()

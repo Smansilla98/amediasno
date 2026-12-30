@@ -7,7 +7,7 @@ import { useApp } from '@/components/app/store'
 import { Button, Textarea } from '@/components/ui/controls'
 import { FormModal } from '@/components/ui/modal'
 import { money } from '@/lib/domain'
-import { customerKey, parseCustomers, parseProducts, parseTable, productKey, type CustomerImport, type ProductImport } from '@/lib/import'
+import { cellText, customerIndex, decodeText, parseCustomers, parseProducts, parseTable, productKey, type CustomerImport, type ProductImport } from '@/lib/import'
 import { cn } from '@/lib/utils'
 
 export type ImportKind = 'products' | 'customers'
@@ -51,12 +51,12 @@ async function downloadTemplate(kind: ImportKind) {
 
 /** Lee un .xlsx/.xls/.csv. De Excel se toma sólo la primera hoja. */
 async function readFile(file: File): Promise<string[][]> {
-  if (/\.(csv|txt|tsv)$/i.test(file.name)) return parseTable(await file.text())
+  if (/\.(csv|txt|tsv)$/i.test(file.name)) return parseTable(decodeText(await file.arrayBuffer()))
   const XLSX = await import('xlsx')
-  const book = XLSX.read(await file.arrayBuffer(), { type: 'array' })
+  const book = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true })
   const sheet = book.Sheets[book.SheetNames[0]]
-  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: '', blankrows: false })
-  return rows.map((row) => row.map((value) => String(value ?? '').trim())).filter((row) => row.some(Boolean))
+  const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: true, defval: '', blankrows: false })
+  return rows.map((row) => row.map(cellText)).filter((row) => row.some(Boolean))
 }
 
 export function ImportForm({ kind }: { kind: ImportKind }) {
@@ -72,7 +72,7 @@ export function ImportForm({ kind }: { kind: ImportKind }) {
   const customerData = useMemo(() => (!products && rows ? parseCustomers(rows) : null), [rows, products])
   const parsed = productData ?? customerData
   const existingProducts = useMemo(() => new Set(view.products.map(productKey)), [view.products])
-  const existingCustomers = useMemo(() => new Set(view.customers.map(customerKey)), [view.customers])
+  const existingCustomers = useMemo(() => customerIndex(view.customers), [view.customers])
 
   async function pickFile(file: File | undefined) {
     if (!file) return
@@ -89,7 +89,7 @@ export function ImportForm({ kind }: { kind: ImportKind }) {
   const items = parsed?.items ?? []
   const blocked = !items.length || !!parsed?.issues.length
   const isNewProduct = (item: ProductImport) => !existingProducts.has(productKey(item))
-  const isNewCustomer = (item: CustomerImport) => !existingCustomers.has(customerKey(item))
+  const isNewCustomer = (item: CustomerImport) => !existingCustomers.has(item)
   const newCount = productData ? productData.items.filter(isNewProduct).length : customerData ? customerData.items.filter(isNewCustomer).length : 0
   const units = productData?.items.reduce((sum, item) => sum + Object.values(item.stock).reduce((total, quantity) => total + quantity, 0), 0) ?? 0
 
@@ -120,7 +120,7 @@ export function ImportForm({ kind }: { kind: ImportKind }) {
           <li className="rounded-xl border border-slate-200 p-3 sm:col-span-2">
             <p className="text-xs font-bold uppercase tracking-wider text-slate-500">2 · Subila o pegala</p>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <input ref={fileInput} type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" className="sr-only" aria-label="Archivo de planilla" onChange={(event) => pickFile(event.target.files?.[0])} />
+              <input ref={fileInput} type="file" accept=".xlsx,.xls,.csv,.tsv,.txt" className="sr-only" aria-label="Archivo de planilla" onChange={(event) => { void pickFile(event.target.files?.[0]); event.target.value = '' /* permite volver a elegir el mismo archivo corregido */ }} />
               <Button size="sm" onClick={() => fileInput.current?.click()}><Upload className="size-3.5" /> Subir archivo</Button>
               <span className="text-xs text-slate-500">o seleccioná las celdas en tu planilla (con los títulos), copiá y pegá abajo.</span>
             </div>

@@ -4,7 +4,7 @@ import { and, eq } from 'drizzle-orm'
 import { db } from '@/lib/db'
 import { cashAccounts, cashMovements, expenses } from '@/lib/db/schema'
 import { EXPENSE_CATEGORIES } from '@/lib/domain'
-import { amount, clean, ownAccount, ownSupplier, required } from '@/lib/guards'
+import { amount, clean, openAccount, ownAccount, ownBatch, ownSupplier, required } from '@/lib/guards'
 import { run, UserError } from '@/lib/session'
 
 export async function saveCashAccount(input: { id?: string; name: string; openingBalanceCents?: number }) {
@@ -34,7 +34,8 @@ export async function createExpense(input: { description: string; amountCents: n
     const cents = amount(input.amountCents, 'Ingresá el importe del gasto.')
     const category = input.category && input.category in EXPENSE_CATEGORIES ? input.category : 'other'
     if (input.supplierId) await ownSupplier(db, userId, input.supplierId)
-    if (input.accountId) await ownAccount(db, userId, input.accountId)
+    if (input.batchId) await ownBatch(db, userId, input.batchId)
+    if (input.accountId) await openAccount(db, userId, input.accountId)
     return db.transaction(async (tx) => {
       const [expense] = await tx.insert(expenses).values({ id: crypto.randomUUID(), userId, description, amountCents: cents, category, supplierId: clean(input.supplierId), batchId: clean(input.batchId), notes: clean(input.notes) }).returning()
       if (input.accountId) await tx.insert(cashMovements).values({ id: crypto.randomUUID(), userId, accountId: input.accountId, type: 'expense', amountCents: cents, description, expenseId: expense.id })
@@ -56,8 +57,7 @@ export async function deleteExpense(id: string) {
 /** Ingreso o egreso suelto de una cuenta (aporte, retiro, ajuste). */
 export async function createCashMovement(input: { accountId: string; type: 'income' | 'expense'; amountCents: number; description: string }) {
   return run(async (userId) => {
-    const account = await ownAccount(db, userId, required(input.accountId, 'Elegí una cuenta.'))
-    if (!account.active) throw new UserError('Esa cuenta está archivada.')
+    const account = await openAccount(db, userId, required(input.accountId, 'Elegí una cuenta.'))
     if (input.type !== 'income' && input.type !== 'expense') throw new UserError('Tipo de movimiento inválido.')
     await db.insert(cashMovements).values({ id: crypto.randomUUID(), userId, accountId: account.id, type: input.type, amountCents: amount(input.amountCents), description: required(input.description, 'Agregá una descripción.') })
     return undefined

@@ -61,6 +61,9 @@ create table if not exists stock_receipts (
 -- Tabla de medidas por producto: { columns: ['Ancho', 'Largo'], rows: { M: ['52', '70'] } }
 alter table products add column if not exists size_chart jsonb;
 
+-- De qué pago salió cada movimiento de caja: así anular un pago toca su movimiento y no uno parecido.
+alter table cash_movements add column if not exists payment_id text;
+
 create index if not exists customers_user_idx on customers (user_id);
 create index if not exists products_user_idx on products (user_id);
 create index if not exists orders_user_created_idx on orders (user_id, created_at desc);

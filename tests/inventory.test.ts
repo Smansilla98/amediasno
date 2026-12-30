@@ -20,15 +20,16 @@ const { products, customers, orders, suppliers } = schema
 const { createOrder, setOrderStatus } = await import('@/app/actions/orders')
 const { saveProduct, updateStock, deleteProduct } = await import('@/app/actions/products')
 const { saveBatch, receiveBatch, removeOrderFromBatch, assignOrdersToBatch, deleteBatch } = await import('@/app/actions/production')
-const { updateOrder } = await import('@/app/actions/orders')
-const { buildView } = await import('@/lib/view')
+const { updateOrder, recordPayment, refundOrder, voidPayment } = await import('@/app/actions/orders')
+const { createExpense } = await import('@/app/actions/finance')
+const { buildView, inPeriod } = await import('@/lib/view')
 const { whatsappUrl } = await import('@/lib/whatsapp')
 const { importProducts, importCustomers } = await import('@/app/actions/import')
-const { parseTable, parseProducts, parseCustomers } = await import('@/lib/import')
+const { cellText, decodeText, parseTable, parseProducts, parseCustomers } = await import('@/lib/import')
 
 async function cleanup() {
   await db.delete(schema.orderItems).where(eq(schema.orderItems.productId, `${userId}-p`))
-  for (const table of [schema.stockReceipts, schema.stockMovements, schema.batchOrders, schema.supplierBatches, schema.payments, schema.productionBatches, orders, products, customers, suppliers]) await db.delete(table).where(eq(table.userId, userId))
+  for (const table of [schema.stockReceipts, schema.stockMovements, schema.batchOrders, schema.supplierBatches, schema.payments, schema.cashMovements, schema.cashAccounts, schema.expenses, schema.productionBatches, orders, products, customers, suppliers]) await db.delete(table).where(eq(table.userId, userId))
 }
 let productId: string
 let customerId: string
@@ -270,6 +271,71 @@ describe('Flujos de inventario (Postgres real)', () => {
     expect(parsed.issues).toEqual([])
     expect(await importCustomers({ items: parsed.items })).toMatchObject({ ok: true, data: { created: 1, skipped: 2 } })
   })
+  test('Importar reconoce talles escritos distinto y no duplica unidades', async () => {
+    const lower = parseProducts(parseTable('Producto;Talle;Stock\nMedias;m;8'))
+    expect(await importProducts({ items: lower.items, stockMode: 'set' })).toMatchObject({ ok: true })
+    expect(await stock()).toMatchObject({ sizes: ['M', 'L'], stockBySize: { M: 8, L: 2 }, stock: 10 })
+    // Sin talle sobre un producto con talles: se avisa en vez de sumar aparte.
+    const loose = parseProducts(parseTable('Producto;Talle;Stock\nMedias;Sin talle;12'))
+    expect(loose.items[0].sizes).toEqual([])
+    expect((await importProducts({ items: loose.items, stockMode: 'set' })).ok).toBe(false)
+    // Pasar de «sin talle» a talles con un conteo reemplaza el total.
+    await db.update(products).set({ sizes: [], stockBySize: { '': 10 }, stock: 10 }).where(eq(products.id, productId))
+    expect(await importProducts({ items: [{ name: 'Medias', sizes: ['M', 'L'], stock: { M: 4, L: 6 } }], stockMode: 'set' })).toMatchObject({ ok: true })
+    expect((await stock()).stock).toBe(10)
+  })
+  test('Importar actualiza el producto en uso, no el archivado', async () => {
+    await db.insert(products).values({ id: `${userId}-viejo`, userId, name: 'Medias', category: 'Ropa', sizes: ['M'], stock: 0, stockBySize: {}, active: false })
+    expect(await importProducts({ items: [{ name: 'Medias', sizes: ['M'], stock: { M: 7 } }], stockMode: 'set' })).toMatchObject({ ok: true })
+    expect((await stock()).stockBySize.M).toBe(7)
+    const [old] = await db.select().from(products).where(eq(products.id, `${userId}-viejo`))
+    expect(old).toMatchObject({ active: false, stock: 0 })
+    await db.update(products).set({ active: true }).where(eq(products.id, old.id))
+    expect((await importProducts({ items: [{ name: 'Medias', sizes: ['M'], stock: { M: 1 } }], stockMode: 'set' })).ok).toBe(false)
+  })
+  test('Importar clientes: si a uno le falta el teléfono, vale el nombre', async () => {
+    await db.update(customers).set({ name: 'Ana Pérez', phone: '11 5555-1234' }).where(eq(customers.id, customerId))
+    const parsed = parseCustomers(parseTable('Nombre;Teléfono\nAna Pérez;\nAna Pérez;11 4444-0000\nBeto;\nBeto;11 3333-0000'))
+    expect(await importCustomers({ items: parsed.items })).toMatchObject({ ok: true, data: { created: 2, skipped: 2 } })
+  })
+  test('Anular un pago dos veces a la vez lo resta una sola vez y toca su propio movimiento de caja', async () => {
+    const account = `${userId}-caja`, other = `${userId}-banco`
+    await db.insert(schema.cashAccounts).values([{ id: account, userId, name: 'Caja' }, { id: other, userId, name: 'Banco' }])
+    const row = await order(1)
+    for (const accountId of [account, other]) expect((await recordPayment({ orderId: row.id, amountCents: 3000, accountId })).ok).toBe(true)
+    const all = await db.select().from(schema.payments).where(eq(schema.payments.orderId, row.id))
+    const movements = await db.select().from(schema.cashMovements).where(eq(schema.cashMovements.userId, userId))
+    const first = movements.find((m) => m.accountId === account)!.paymentId!
+    expect(all.map((p) => p.id)).toContain(first)
+    const results = await Promise.all([voidPayment(first), voidPayment(first)])
+    expect(results.filter((r) => r.ok)).toHaveLength(1)
+    expect((await db.select().from(orders).where(eq(orders.id, row.id)))[0].paidCents).toBe(3000)
+    expect((await db.select().from(schema.cashMovements).where(eq(schema.cashMovements.userId, userId))).map((m) => m.accountId)).toEqual([other])
+  })
+  test('Devolver una venta cancelada saca la plata de la caja y se puede anular', async () => {
+    const account = `${userId}-caja`
+    await db.insert(schema.cashAccounts).values({ id: account, userId, name: 'Caja' })
+    const row = await order(1)
+    await recordPayment({ orderId: row.id, amountCents: 4000, accountId: account })
+    expect((await refundOrder({ orderId: row.id, accountId: account })).ok).toBe(false)
+    await setOrderStatus(row.id, 'cancelled')
+    const results = await Promise.all([refundOrder({ orderId: row.id, accountId: account }), refundOrder({ orderId: row.id, accountId: account })])
+    expect(results.filter((r) => r.ok)).toHaveLength(1)
+    const paid = async () => (await db.select().from(orders).where(eq(orders.id, row.id)))[0].paidCents
+    const cash = async () => (await db.select().from(schema.cashMovements).where(eq(schema.cashMovements.userId, userId))).reduce((sum, m) => sum + (m.type === 'income' ? 1 : -1) * m.amountCents, 0)
+    expect([await paid(), await cash()]).toEqual([0, 0])
+    const rows = await db.select().from(schema.payments).where(eq(schema.payments.orderId, row.id))
+    expect((await voidPayment(rows.find((p) => p.amountCents > 0)!.id)).ok).toBe(false)
+    expect((await voidPayment(rows.find((p) => p.amountCents < 0)!.id)).ok).toBe(true)
+    expect([await paid(), await cash()]).toEqual([4000, 4000])
+  })
+  test('No se cargan gastos ni señas en cuentas archivadas ni en pedidos a fábrica ajenos', async () => {
+    const account = `${userId}-caja`
+    await db.insert(schema.cashAccounts).values({ id: account, userId, name: 'Caja vieja', active: false })
+    expect((await createExpense({ description: 'Hilo', amountCents: 100, accountId: account })).ok).toBe(false)
+    expect((await createExpense({ description: 'Hilo', amountCents: 100, batchId: 'ajeno' })).ok).toBe(false)
+    expect((await createOrder({ customerId, items: [{ productId, size: 'M', quantity: 1 }], depositCents: 100, accountId: account })).ok).toBe(false)
+  })
   test('Vista calcula «en camino» solo con pedidos a fábrica, no con ventas pendientes', async () => {
     const first = await order(2)
     await order(1, 'L', 'ready')
@@ -306,4 +372,23 @@ test('Lectura de planillas: formatos, errores y columnas', () => {
   expect(bad.issues.map((issue) => issue.line)).toEqual([2, 3, 4, 4])
   expect(parseProducts([['Talle'], ['M']]).issues[0].message).toContain('Producto')
   expect(parseProducts([['Producto', 'M', 'Sin talle'], ['Buzo', '1', '2']]).issues[0].message).toContain('talle')
+})
+test('Celdas de Excel y CSV de Windows se leen como las escribió la persona', () => {
+  const read = (value: unknown) => parseProducts([['Producto', 'Precio', 'M'], ['Buzo', cellText(value), cellText(1000)]]).items[0]
+  expect(read(25000)).toMatchObject({ priceCents: 2500000, stock: { M: 1000 } })
+  expect(read(1234.5).priceCents).toBe(123450)
+  expect(read(0.1 + 0.2).priceCents).toBe(30)
+  expect(cellText(5491155551234)).toBe('5491155551234')
+  expect(decodeText(new Uint8Array([0x50, 0x61, 0x6e, 0x74, 0x61, 0x6c, 0xf3, 0x6e]))).toBe('Pantalón')
+  expect(decodeText(new TextEncoder().encode('Categoría'))).toBe('Categoría')
+})
+test('El período usa el día de Argentina e incluye las dos puntas', () => {
+  const venta = (id: string, createdAt: string) => ({ id, createdAt: new Date(createdAt) })
+  const vacio = { items: [], customers: [], products: [], payments: [], expenses: [], accounts: [], movements: [], suppliers: [], batches: [], batchOrders: [], stockLines: [], stockMovements: [] }
+  // 02:30 UTC del 1/12 todavía es 30/11 en Argentina.
+  const w = { ...vacio, orders: [venta('nov', '2026-12-01T02:30:00Z'), venta('primero', '2026-12-01T03:30:00Z'), venta('ultimo', '2027-01-01T02:59:00Z'), venta('enero', '2027-01-01T03:00:00Z')] } as unknown as Parameters<typeof inPeriod>[0]
+  const ids = (period: Parameters<typeof inPeriod>[1]) => inPeriod(w, period).orders.map((row) => row.id)
+  expect(ids({ from: '2026-12-01', to: '2026-12-31' })).toEqual(['primero', 'ultimo'])
+  expect(ids({ to: '2026-11-30' })).toEqual(['nov'])
+  expect(ids({})).toHaveLength(4)
 })

@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import * as XLSX from 'xlsx'
 import PDFDocument from 'pdfkit'
 import { getWorkspace, type Workspace } from '@/app/actions/workspace'
-import { BRAND, BATCH_STATUS, EXPENSE_CATEGORIES, ORDER_STATUS, PAYMENT_STATUS, formatDate, fullName, labelOf, money } from '@/lib/domain'
-import { buildView } from '@/lib/view'
+import { BRAND, BATCH_STATUS, EXPENSE_CATEGORIES, ORDER_STATUS, PAYMENT_STATUS, formatDate, fullName, labelOf, money, todayISO } from '@/lib/domain'
+import { buildView, inPeriod } from '@/lib/view'
 import { getSessionUser } from '@/lib/session'
 
 type Cell = string | number
@@ -11,10 +11,14 @@ type Sheet = { title: string; columns: string[]; rows: Cell[][]; moneyColumns?: 
 
 const pesos = (cents: number) => cents / 100
 
-function build(kind: string, w: Workspace): Sheet {
+const PERIOD_KINDS = ['pedidos', 'pagos', 'gastos', 'caja', 'tandas']
+const dayParam = (value: string | null) => (value && /^\d{4}-\d{2}-\d{2}$/.test(value) ? value : undefined)
+
+/** `w` puede venir recortado a un período; `all` tiene todo, para resolver el código de una venta anterior. */
+function build(kind: string, w: Workspace, all: Workspace): Sheet {
   const customer = new Map(w.customers.map((row) => [row.id, row.name]))
   const product = new Map(w.products.map((row) => [row.id, row]))
-  const order = new Map(w.orders.map((row) => [row.id, row]))
+  const order = new Map(all.orders.map((row) => [row.id, row]))
   const account = new Map(w.accounts.map((row) => [row.id, row.name]))
   const supplier = new Map(w.suppliers.map((row) => [row.id, row.name]))
   switch (kind) {
@@ -35,7 +39,7 @@ function build(kind: string, w: Workspace): Sheet {
         rows: w.movements.map((row) => [formatDate(row.occurredAt), account.get(row.accountId) ?? '', row.type === 'income' ? 'Ingreso' : 'Egreso', row.description, pesos(row.type === 'income' ? row.amountCents : -row.amountCents)]) }
     case 'tandas':
       return { title: 'Pedidos a fábrica', columns: ['Pedido', 'Proveedor', 'Tipo', 'Estado', 'Pedido el', 'Esperado', 'Recibido', 'Ventas', 'Unidades', 'Para stock', 'Detalle'],
-        rows: buildView(w).batches.map((row) => [row.name, row.supplierName, row.kind, labelOf(BATCH_STATUS, row.status), formatDate(row.requestedAt), formatDate(row.expectedAt), formatDate(row.receivedAt), row.orders.length, row.units, row.stockUnits, row.lines.map((line) => `${line.quantity}× ${line.name}${line.size ? ` (${line.size})` : ''}`).join('; ')]) }
+        rows: buildView(all).batches.filter((row) => w.batches.some((batch) => batch.id === row.id)).map((row) => [row.name, row.supplierName, row.kind, labelOf(BATCH_STATUS, row.status), formatDate(row.requestedAt), formatDate(row.expectedAt), formatDate(row.receivedAt), row.orders.length, row.units, row.stockUnits, row.lines.map((line) => `${line.quantity}× ${line.name}${line.size ? ` (${line.size})` : ''}`).join('; ')]) }
     default:
       return { title: 'Ventas', columns: ['Código', 'Fecha', 'Cliente', 'Para', 'Productos', 'Bloque', 'Profesor/a', 'Sede', 'Estado', 'Pago', 'Total', 'Pagado', 'Saldo', 'Entrega', 'Notas'], moneyColumns: [10, 11, 12],
         rows: w.orders.map((row) => [row.code, formatDate(row.createdAt), customer.get(row.customerId) ?? '', fullName(row.firstName, row.lastName),
@@ -44,7 +48,9 @@ function build(kind: string, w: Workspace): Sheet {
   }
 }
 
-const csvCell = (value: Cell) => typeof value === 'number' ? String(value) : `"${value.replace(/"/g, '""')}"`
+// Excel ejecuta como fórmula lo que empieza con = + - @: se antepone un apóstrofo, salvo teléfonos y números.
+const safeText = (value: string) => /^[=+\-@\t\r]/.test(value) && !/^[+-]?[\d\s().-]+$/.test(value) ? `'${value}` : value
+const csvCell = (value: Cell) => typeof value === 'number' ? String(value) : `"${safeText(value).replace(/"/g, '""')}"`
 
 function pdf(sheet: Sheet) {
   const doc = new PDFDocument({ margin: 32, size: 'A4', layout: 'landscape' })
@@ -84,8 +90,10 @@ export async function GET(request: Request) {
   const format = params.get('format') ?? 'csv'
   const kind = params.get('tipo') ?? 'pedidos'
   const workspace = await getWorkspace()
-  const sheet = build(kind, workspace)
-  const filename = `${kind}-${new Date().toISOString().slice(0, 10)}`
+  const from = dayParam(params.get('desde')), to = dayParam(params.get('hasta'))
+  const partial = PERIOD_KINDS.includes(kind) && Boolean(from || to)
+  const sheet = build(kind, partial ? inPeriod(workspace, { from, to }) : workspace, workspace)
+  const filename = partial ? `${kind}-${from ?? 'inicio'}-a-${to ?? todayISO()}` : `${kind}-${todayISO()}`
   const attachment = (extension: string) => ({ 'Content-Disposition': `attachment; filename="${filename}.${extension}"` })
 
   if (format === 'json') {

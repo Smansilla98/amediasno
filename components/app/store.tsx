@@ -16,6 +16,7 @@ export type ModalState =
   | { type: 'orderDetail'; id: string }
   | { type: 'orderEdit'; id: string }
   | { type: 'payment'; orderId: string }
+  | { type: 'refund'; orderId: string }
   | { type: 'customer'; id?: string }
   | { type: 'product'; id?: string }
   | { type: 'stock'; id: string; mode?: 'add' | 'set' }
@@ -34,6 +35,8 @@ type Toast = { id: number; message: string; error?: boolean }
 
 type AppContext = {
   view: View
+  /** Datos crudos, para recalcular la vista de un período. */
+  workspace: Workspace
   user: { name: string; email: string }
   section: string
   go: (section: string) => void
@@ -88,7 +91,7 @@ export function AppProvider({ initial, user, section, go, children }: { initial:
     if (success) notify(success)
   }, [mutate, notify])
 
-  const value = useMemo(() => ({ view, user, section, go, modals, open, close, submit, notify, refreshing: isValidating, montosOcultos, toggleMontos }), [view, user, section, go, modals, open, close, submit, notify, isValidating, montosOcultos, toggleMontos])
+  const value = useMemo(() => ({ view, workspace: data, user, section, go, modals, open, close, submit, notify, refreshing: isValidating, montosOcultos, toggleMontos }), [view, data, user, section, go, modals, open, close, submit, notify, isValidating, montosOcultos, toggleMontos])
 
   return (
     <Context.Provider value={value}>

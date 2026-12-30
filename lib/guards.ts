@@ -29,6 +29,17 @@ export async function ownAccount(conn: Conn, userId: string, id: string) {
   if (!row) throw new UserError('No encontré esa cuenta.')
   return row
 }
+/** Cuenta propia y en uso: a una archivada no se le cargan movimientos. */
+export async function openAccount(conn: Conn, userId: string, id: string) {
+  const account = await ownAccount(conn, userId, id)
+  if (!account.active) throw new UserError('Esa cuenta está archivada.')
+  return account
+}
+export async function ownBatch(conn: Conn, userId: string, id: string) {
+  const [row] = await conn.select({ id: productionBatches.id }).from(productionBatches).where(and(eq(productionBatches.id, id), eq(productionBatches.userId, userId)))
+  if (!row) throw new UserError('No encontré ese pedido a fábrica.')
+  return row
+}
 export async function ownSupplier(conn: Conn, userId: string, id: string) {
   const [row] = await conn.select().from(suppliers).where(and(eq(suppliers.id, id), eq(suppliers.userId, userId)))
   if (!row) throw new UserError('No encontré ese proveedor.')

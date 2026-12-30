@@ -1,10 +1,10 @@
 'use server'
 
-import { and, eq, sql } from 'drizzle-orm'
+import { and, eq, isNull, sql } from 'drizzle-orm'
 import { db, type Tx } from '@/lib/db'
 import { cashMovements, customers, orderItems, orders, payments, products } from '@/lib/db/schema'
 import { ORDER_STATUS, PAYMENT_METHODS, paymentStatusFor, type OrderStatus } from '@/lib/domain'
-import { amount, clean, lockOrder, ownAccount, ownCustomer, required } from '@/lib/guards'
+import { amount, clean, lockOrder, openAccount, ownCustomer, required } from '@/lib/guards'
 import { run, UserError } from '@/lib/session'
 import { applyOrderStatus } from '@/lib/stock'
 
@@ -47,7 +47,7 @@ export type OrderInput = {
 export async function createOrder(input: OrderInput) {
   return run(async (userId) => {
     if (!input.customerId && !input.newCustomer?.name.trim()) throw new UserError('Elegí un cliente o cargá uno nuevo.')
-    if (input.accountId) await ownAccount(db, userId, input.accountId)
+    if (input.accountId) await openAccount(db, userId, input.accountId)
 
     return db.transaction(async (tx) => {
       // Un pedido a la vez por cuenta: evita códigos repetidos si se cargan dos juntos.
@@ -87,8 +87,9 @@ export async function createOrder(input: OrderInput) {
         order.status = input.fulfillment
       }
       if (depositCents > 0) {
-        await tx.insert(payments).values({ id: crypto.randomUUID(), userId, orderId: order.id, amountCents: depositCents, method: method(input.method), notes: 'Seña' })
-        if (input.accountId) await tx.insert(cashMovements).values({ id: crypto.randomUUID(), userId, accountId: input.accountId, type: 'income', amountCents: depositCents, description: `Seña ${order.code}`, orderId: order.id })
+        const paymentId = crypto.randomUUID()
+        await tx.insert(payments).values({ id: paymentId, userId, orderId: order.id, amountCents: depositCents, method: method(input.method), notes: 'Seña' })
+        if (input.accountId) await tx.insert(cashMovements).values({ id: crypto.randomUUID(), userId, accountId: input.accountId, type: 'income', amountCents: depositCents, description: `Seña ${order.code}`, orderId: order.id, paymentId })
       }
       return order
     })
@@ -125,7 +126,7 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
     if (!Object.hasOwn(ORDER_STATUS, status)) throw new UserError('Estado inválido.')
     return db.transaction(async (tx) => {
       const order = await lockOrder(tx, userId, id)
-      if (order.status === 'cancelled' && status !== 'pending') throw new UserError('Para retomar un pedido cancelado, primero volvelo a "Tomado".')
+      if (order.status === 'cancelled' && status !== 'pending') throw new UserError('Para retomar un pedido cancelado, primero volvelo a «Pendiente».')
       await applyOrderStatus(tx, order, status)
       return undefined
     })
@@ -135,36 +136,59 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
 export async function recordPayment(input: { orderId: string; amountCents: number; method?: string; accountId?: string; notes?: string }) {
   return run(async (userId) => {
     const cents = amount(input.amountCents, 'Ingresá el importe del pago.')
-    if (input.accountId) {
-      const account = await ownAccount(db, userId, input.accountId)
-      if (!account.active) throw new UserError('Esa cuenta está archivada.')
-    }
+    if (input.accountId) await openAccount(db, userId, input.accountId)
     return db.transaction(async (tx) => {
       const order = await lockOrder(tx, userId, input.orderId)
       if (order.status === 'cancelled') throw new UserError('La venta está cancelada.')
       const balance = order.totalCents - order.paidCents
       if (cents > balance) throw new UserError(balance > 0 ? `El saldo de la venta es menor al importe ingresado.` : 'Esta venta ya está pagada.')
       const paid = order.paidCents + cents
-      await tx.insert(payments).values({ id: crypto.randomUUID(), userId, orderId: order.id, amountCents: cents, method: method(input.method), notes: clean(input.notes) })
+      const paymentId = crypto.randomUUID()
+      await tx.insert(payments).values({ id: paymentId, userId, orderId: order.id, amountCents: cents, method: method(input.method), notes: clean(input.notes) })
       await tx.update(orders).set({ paidCents: paid, paymentStatus: paymentStatusFor(order.totalCents, paid) }).where(eq(orders.id, order.id))
-      if (input.accountId) await tx.insert(cashMovements).values({ id: crypto.randomUUID(), userId, accountId: input.accountId, type: 'income', amountCents: cents, description: `Pago ${order.code}`, orderId: order.id })
+      if (input.accountId) await tx.insert(cashMovements).values({ id: crypto.randomUUID(), userId, accountId: input.accountId, type: 'income', amountCents: cents, description: `Pago ${order.code}`, orderId: order.id, paymentId })
       return undefined
     })
   })
 }
 
-/** Anula un pago cargado por error y devuelve el saldo al pedido. */
+/** Devuelve lo cobrado de una venta cancelada: queda asentado como pago negativo y, si se elige cuenta, sale de la caja. */
+export async function refundOrder(input: { orderId: string; method?: string; accountId?: string; notes?: string }) {
+  return run(async (userId) => {
+    if (input.accountId) await openAccount(db, userId, input.accountId)
+    return db.transaction(async (tx) => {
+      const order = await lockOrder(tx, userId, input.orderId)
+      if (order.status !== 'cancelled') throw new UserError('Para devolver la plata, primero cancelá la venta.')
+      const cents = order.paidCents
+      if (cents <= 0) throw new UserError('Esta venta no tiene plata para devolver.')
+      const paymentId = crypto.randomUUID()
+      await tx.insert(payments).values({ id: paymentId, userId, orderId: order.id, amountCents: -cents, method: method(input.method), notes: clean(input.notes) ?? 'Devolución' })
+      await tx.update(orders).set({ paidCents: 0, depositCents: 0, paymentStatus: paymentStatusFor(order.totalCents, 0) }).where(eq(orders.id, order.id))
+      if (input.accountId) await tx.insert(cashMovements).values({ id: crypto.randomUUID(), userId, accountId: input.accountId, type: 'expense', amountCents: cents, description: `Devolución ${order.code}`, orderId: order.id, paymentId })
+      return undefined
+    })
+  })
+}
+
+/** Anula un pago (o una devolución) cargado por error y corrige el saldo de la venta y la caja. */
 export async function voidPayment(id: string) {
   return run(async (userId) => db.transaction(async (tx) => {
-    const [payment] = await tx.select().from(payments).where(and(eq(payments.id, id), eq(payments.userId, userId)))
-    if (!payment) throw new UserError('No encontré ese pago.')
-    const order = await lockOrder(tx, userId, payment.orderId)
-    const paid = Math.max(0, order.paidCents - payment.amountCents)
-    await tx.delete(payments).where(eq(payments.id, id))
+    const own = and(eq(payments.id, id), eq(payments.userId, userId))
+    const [found] = await tx.select({ orderId: payments.orderId }).from(payments).where(own)
+    if (!found) throw new UserError('No encontré ese pago.')
+    const order = await lockOrder(tx, userId, found.orderId)
+    // Se borra con la venta ya bloqueada: si dos personas lo anulan a la vez, solo una lo encuentra.
+    const [payment] = await tx.delete(payments).where(own).returning()
+    if (!payment) throw new UserError('Ese pago ya estaba anulado.')
+    const paid = order.paidCents - payment.amountCents
+    if (paid < 0) throw new UserError('Esa plata ya se devolvió: anulá primero la devolución.')
+    if (paid > order.totalCents) throw new UserError('Con esa devolución anulada, lo cobrado superaría el total de la venta.')
     await tx.update(orders).set({ paidCents: paid, depositCents: Math.min(order.depositCents, paid), paymentStatus: paymentStatusFor(order.totalCents, paid) }).where(eq(orders.id, order.id))
-    // El pago no guarda en qué cuenta entró: se compensa el ingreso equivalente más reciente de ese pedido.
+    const linked = await tx.delete(cashMovements).where(and(eq(cashMovements.userId, userId), eq(cashMovements.paymentId, id))).returning({ id: cashMovements.id })
+    if (linked.length) return undefined
+    // Los pagos viejos no guardan su movimiento: se quita el ingreso equivalente más reciente de esa venta que no sea de otro pago.
     const [movement] = await tx.select().from(cashMovements)
-      .where(and(eq(cashMovements.userId, userId), eq(cashMovements.orderId, order.id), eq(cashMovements.type, 'income'), eq(cashMovements.amountCents, payment.amountCents)))
+      .where(and(eq(cashMovements.userId, userId), eq(cashMovements.orderId, order.id), eq(cashMovements.type, 'income'), eq(cashMovements.amountCents, payment.amountCents), isNull(cashMovements.paymentId)))
       .orderBy(sql`${cashMovements.occurredAt} desc`).limit(1)
     if (movement) await tx.delete(cashMovements).where(eq(cashMovements.id, movement.id))
     return undefined

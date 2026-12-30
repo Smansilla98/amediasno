@@ -1,14 +1,15 @@
 'use client'
 
 import { Archive, ArchiveRestore, ArrowDownLeft, ArrowLeftRight, ArrowUpRight, CircleDollarSign, Download, Factory, FileSpreadsheet, Landmark, LogOut, MoreHorizontal, Pencil, Plus, Receipt, Trash2, Truck, WalletCards } from 'lucide-react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { createAuthClient } from 'better-auth/react'
 import { deleteExpense, setCashAccountActive } from '@/app/actions/finance'
 import { setSupplierActive } from '@/app/actions/production'
 import { Bar, BatchBadge, Card, Chips, DataTable, Page, PageHeader, PaymentBadge, Stat } from '@/components/app/parts'
 import { useApp, useMoney } from '@/components/app/store'
-import { ActionMenu, Badge, Button, EmptyState } from '@/components/ui/controls'
-import { EXPENSE_CATEGORIES, formatDate, labelOf } from '@/lib/domain'
+import { ActionMenu, Badge, Button, EmptyState, Input } from '@/components/ui/controls'
+import { EXPENSE_CATEGORIES, formatDate, labelOf, todayISO } from '@/lib/domain'
+import { buildView, inPeriod, type Period } from '@/lib/view'
 import { WhatsAppLink } from '@/components/app/whatsapp-link'
 import { cn } from '@/lib/utils'
 
@@ -160,10 +161,40 @@ export function Cash() {
   )
 }
 
+const PERIODS = [{ value: 'todo', label: 'Todo' }, { value: 'mes', label: 'Este mes' }, { value: 'anterior', label: 'Mes pasado' }, { value: 'anio', label: 'Este año' }, { value: 'fechas', label: 'Elegir fechas' }] as const
+type PeriodId = typeof PERIODS[number]['value']
+
+function periodOf(id: PeriodId): Period {
+  const today = todayISO(), [year, month] = today.split('-').map(Number)
+  if (id === 'mes') return { from: `${today.slice(0, 7)}-01`, to: today }
+  if (id === 'anterior') {
+    const last = new Date(Date.UTC(year, month - 1, 0)).toISOString().slice(0, 10)
+    return { from: `${last.slice(0, 7)}-01`, to: last }
+  }
+  return id === 'anio' ? { from: `${year}-01-01`, to: today } : {}
+}
+
+function DateRange({ value, onChange }: { value: Period; onChange: (value: Period) => void }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600">
+      <label className="flex items-center gap-2">Desde <Input type="date" className="w-40" value={value.from ?? ''} max={value.to} onChange={(event) => onChange({ ...value, from: event.target.value || undefined })} /></label>
+      <label className="flex items-center gap-2">Hasta <Input type="date" className="w-40" value={value.to ?? ''} min={value.from} onChange={(event) => onChange({ ...value, to: event.target.value || undefined })} /></label>
+    </div>
+  )
+}
+
 export function Reports() {
   const fmt = useMoney()
-  const { view } = useApp()
-  const { months, totals } = view
+  const { view: full, workspace } = useApp()
+  const { months } = full
+  const [periodId, setPeriodId] = useState<PeriodId>('todo')
+  const [range, setRange] = useState<Period>({})
+  const period = periodId === 'fechas' ? range : periodOf(periodId)
+  const { from, to } = period
+  const view = useMemo(() => (from || to ? buildView(inPeriod(workspace, { from, to })) : full), [workspace, full, from, to])
+  const { totals } = view
+  // Lo cobrado es la plata que entró en el período, aunque la venta sea anterior.
+  const collected = from || to ? view.payments.reduce((sum, payment) => sum + payment.amountCents, 0) : totals.paidCents
   const maxSales = Math.max(1, ...months.map((month) => month.salesCents))
   const products = view.products.filter((product) => product.soldUnits > 0).sort((a, b) => b.profitCents - a.profitCents)
   const maxProfit = Math.max(1, ...products.map((product) => product.profitCents))
@@ -173,11 +204,15 @@ export function Reports() {
   return (
     <Page>
       <PageHeader title="Reportes" description="Cómo viene el negocio: ventas, márgenes y quién compra más." />
+      <div className="flex flex-col gap-3">
+        <Chips options={[...PERIODS]} value={periodId} onChange={setPeriodId} />
+        {periodId === 'fechas' && <DateRange value={range} onChange={setRange} />}
+      </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <Stat label="Vendido" value={fmt(totals.salesCents)} detail="Pedidos no cancelados" icon={CircleDollarSign} tone="indigo" />
         <Stat label="Costo de mercadería" value={fmt(cost)} detail={totals.salesCents ? `${Math.round((cost / totals.salesCents) * 100)}% de las ventas` : undefined} icon={Factory} />
         <Stat label="Ganancia bruta" value={fmt(gross)} detail={totals.salesCents ? `${Math.round((gross / totals.salesCents) * 100)}% de margen` : undefined} icon={Landmark} tone="emerald" />
-        <Stat label="Gastos cargados" value={fmt(totals.expensesCents)} detail={`Resultado ${fmt(totals.paidCents - totals.expensesCents)} sobre lo cobrado`} icon={Receipt} tone="amber" />
+        <Stat label="Gastos cargados" value={fmt(totals.expensesCents)} detail={`Resultado ${fmt(collected - totals.expensesCents)} sobre lo cobrado`} icon={Receipt} tone="amber" />
       </div>
       <div className="grid gap-6 xl:grid-cols-2">
         <Card title="Mes a mes" subtitle="Ventas, cobros y gastos de los últimos 6 meses">
@@ -214,11 +249,15 @@ export function Reports() {
 
 export const EXPORTS = [['pedidos', 'Ventas'], ['clientes', 'Clientes'], ['productos', 'Productos y stock'], ['pagos', 'Pagos'], ['gastos', 'Gastos'], ['caja', 'Movimientos de caja'], ['tandas', 'Pedidos a fábrica']] as const
 export const FORMATS = [['xlsx', 'Excel'], ['csv', 'CSV'], ['pdf', 'PDF'], ['json', 'JSON']] as const
-export const download = (kind: string, format: string) => { window.location.href = `/api/export/orders?tipo=${kind}&format=${format}` }
+export const download = (kind: string, format: string, { from, to }: Period = {}) => {
+  const params = new URLSearchParams({ tipo: kind, format, ...(from && { desde: from }), ...(to && { hasta: to }) })
+  window.location.href = `/api/export/orders?${params}`
+}
 
 export function Account() {
   const { user } = useApp()
   const [leaving, setLeaving] = useState(false)
+  const [range, setRange] = useState<Period>({})
   return (
     <Page>
       <PageHeader title="Mi cuenta" description="Tus datos de acceso y la descarga de toda tu información." />
@@ -230,8 +269,9 @@ export function Account() {
           </div>
         </Card>
         <Card title="Descargar mis datos" subtitle="Elegí qué querés bajar y en qué formato">
+          <div className="space-y-1.5 border-b border-slate-100 px-5 py-3"><DateRange value={range} onChange={setRange} /><p className="text-xs text-slate-500">Sin fechas baja todo. Clientes y productos van siempre completos.</p></div>
           <ul className="divide-y divide-slate-100">
-            {EXPORTS.map(([kind, label]) => <li key={kind} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"><span className="flex items-center gap-2.5 text-sm font-semibold text-slate-900"><Download className="size-4 text-slate-400" />{label}</span><span className="flex gap-1.5">{FORMATS.map(([format, name]) => <Button key={format} size="sm" variant="secondary" onClick={() => download(kind, format)}>{name}</Button>)}</span></li>)}
+            {EXPORTS.map(([kind, label]) => <li key={kind} className="flex flex-col gap-2 px-5 py-3 sm:flex-row sm:items-center sm:justify-between"><span className="flex items-center gap-2.5 text-sm font-semibold text-slate-900"><Download className="size-4 text-slate-400" />{label}</span><span className="flex gap-1.5">{FORMATS.map(([format, name]) => <Button key={format} size="sm" variant="secondary" onClick={() => download(kind, format, range)}>{name}</Button>)}</span></li>)}
           </ul>
         </Card>
       </div>

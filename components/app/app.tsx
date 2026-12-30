@@ -8,7 +8,7 @@ import { BatchDetail, BatchForm } from '@/components/app/forms/factory-modals'
 import { AccountForm, CustomerForm, ExpenseForm, MovementForm, ProductForm, SizeChartModal, SupplierForm } from '@/components/app/forms/other-modals'
 import { StockForm } from '@/components/app/forms/stock-modals'
 import { ImportForm } from '@/components/app/forms/import-modal'
-import { OrderDetail, OrderEditForm, OrderForm, PaymentForm } from '@/components/app/forms/order-modals'
+import { OrderDetail, OrderEditForm, OrderForm, PaymentForm, RefundForm } from '@/components/app/forms/order-modals'
 import { Account, Batches, Cash, EXPORTS, FORMATS, Payments, Reports, Suppliers, download } from '@/components/app/sections/business'
 import { Catalog, Customers, Orders, Overview } from '@/components/app/sections/operations'
 import { Stock } from '@/components/app/sections/stock'
@@ -158,6 +158,7 @@ function ModalView({ modal, close }: { modal: ModalState; close: () => void }) {
     case 'orderDetail': return <OrderDetail id={modal.id} />
     case 'orderEdit': return <OrderEditForm id={modal.id} />
     case 'payment': return <PaymentForm orderId={modal.orderId} />
+    case 'refund': return <RefundForm orderId={modal.orderId} />
     case 'customer': return <CustomerForm id={modal.id} />
     case 'product': return <ProductForm id={modal.id} />
     case 'stock': return <StockForm id={modal.id} mode={modal.mode} />

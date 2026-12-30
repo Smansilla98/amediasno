@@ -2,7 +2,7 @@
 
 import { Ban, Check, CircleDollarSign, Factory, MessageCircle, MoreHorizontal, PackageCheck, Pencil, RotateCcw, ShoppingBag, Undo2, WalletCards } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { createOrder, recordPayment, setOrderStatus, updateOrder, voidPayment } from '@/app/actions/orders'
+import { createOrder, recordPayment, refundOrder, setOrderStatus, updateOrder, voidPayment } from '@/app/actions/orders'
 import { emptyLine, filledLines, lineFrom, linesTotal, ProductLines, useLineStock, type Line } from '@/components/app/forms/product-lines'
 import { useApp, useMoney } from '@/components/app/store'
 import { OrderBadge, PaymentBadge } from '@/components/app/parts'
@@ -173,6 +173,26 @@ export function PaymentForm({ orderId }: { orderId: string }) {
   )
 }
 
+/** Devolver lo cobrado de una venta cancelada. */
+export function RefundForm({ orderId }: { orderId: string }) {
+  const fmt = useMoney()
+  const { view, close, submit } = useApp()
+  const order = view.orderById.get(orderId)
+  const accounts = view.accounts.filter((account) => account.active)
+  if (!order) return null
+  return (
+    <FormModal open onClose={close} size="sm" icon={RotateCcw} title="Registrar devolución" description={`${order.code} · ${order.customerName}`} submitLabel={`Devolver ${fmt(order.paidCents)}`} submitDisabled={order.paidCents <= 0}
+      onSubmit={(form) => submit(refundOrder({ orderId, method: text(form, 'method'), accountId: text(form, 'accountId') || undefined, notes: text(form, 'notes') }), 'Devolución registrada').then((error) => { if (!error) close(); return error })}>
+      <div className="space-y-4">
+        <p className="text-sm text-slate-600">Se devuelve todo lo cobrado: <strong className="text-slate-950">{fmt(order.paidCents)}</strong>.</p>
+        <Field label="Medio"><Select name="method" defaultValue="Efectivo">{PAYMENT_METHODS.map((item) => <option key={item}>{item}</option>)}</Select></Field>
+        {accounts.length > 0 && <Field label="Sale de la cuenta" optional><Select name="accountId" defaultValue=""><option value="">No registrar en caja</option>{accounts.map((account) => <option key={account.id} value={account.id}>{account.name}</option>)}</Select></Field>}
+        <Field label="Notas" optional><Input name="notes" placeholder="Motivo, comprobante…" /></Field>
+      </div>
+    </FormModal>
+  )
+}
+
 const STEPS: { status: OrderStatus; label: string }[] = [
   { status: 'pending', label: 'Pendiente' },
   { status: 'in_production', label: 'En fábrica' },
@@ -220,10 +240,11 @@ export function OrderDetail({ id }: { id: string }) {
             { label: 'Liberar reserva (volver a pendiente)', icon: Undo2, hidden: order.status !== 'ready', onSelect: () => change('pending', 'Reserva liberada: la venta quedó pendiente') },
             { label: 'Deshacer entrega', icon: Undo2, hidden: order.status !== 'delivered', onSelect: () => change('ready', 'Entrega deshecha: las unidades volvieron al stock reservadas') },
             { label: 'Retomar venta', icon: RotateCcw, hidden: !cancelled, onSelect: () => change('pending', 'Venta retomada como pendiente') },
-            { label: 'Cancelar venta', icon: Ban, danger: true, hidden: cancelled, onSelect: () => open({ type: 'confirm', title: `¿Cancelar ${order.code}?`, confirmLabel: 'Cancelar venta', danger: true, body: <>Deja de contar en ventas{order.status === 'ready' ? ' y se libera la reserva' : ''}{order.status === 'delivered' ? ' y las unidades vuelven al stock' : ''}{inFactory ? '. Lo encargado a fábrica queda como reposición' : ''}.{order.paidCents > 0 && <> Los <strong>{fmt(order.paidCents)}</strong> cobrados quedan registrados: si los devolvés, anulá esos pagos.</>}</>, run: () => change('cancelled', 'Venta cancelada') }) },
+            { label: 'Cancelar venta', icon: Ban, danger: true, hidden: cancelled, onSelect: () => open({ type: 'confirm', title: `¿Cancelar ${order.code}?`, confirmLabel: 'Cancelar venta', danger: true, body: <>Deja de contar en ventas{order.status === 'ready' ? ' y se libera la reserva' : ''}{order.status === 'delivered' ? ' y las unidades vuelven al stock' : ''}{inFactory ? '. Lo encargado a fábrica queda como reposición' : ''}.{order.paidCents > 0 && <> Los <strong>{fmt(order.paidCents)}</strong> cobrados quedan en caja: después vas a poder registrar la devolución.</>}</>, run: () => change('cancelled', 'Venta cancelada') }) },
           ]} />
         </div>
         {!cancelled && order.balanceCents > 0 && <Button variant="secondary" className="px-3 sm:px-4" onClick={() => open({ type: 'payment', orderId: id })}><WalletCards className="hidden size-4 sm:block" /> Registrar pago</Button>}
+        {cancelled && order.paidCents > 0 && <Button variant="secondary" onClick={() => open({ type: 'refund', orderId: id })}><RotateCcw className="size-4" /> Registrar devolución</Button>}
         {order.status === 'pending' && !manual && !hasStock && <Button onClick={() => open({ type: 'batch', orderIds: [id] })}><Factory className="size-4" /> Encargar a fábrica</Button>}
         {waiting && (hasStock || manual) && <Button variant="secondary" disabled={busy} onClick={() => fromStock('ready', manual ? 'Venta lista para entregar' : 'Stock reservado: lista para entregar')}>{manual ? 'Marcar lista' : 'Reservar'}</Button>}
         {waiting && (hasStock || manual) && <Button variant="success" disabled={busy} onClick={() => fromStock('delivered', 'Venta entregada')}><Check className="size-4" /> Entregar ahora</Button>}
@@ -246,7 +267,7 @@ export function OrderDetail({ id }: { id: string }) {
             ? <p className="rounded-xl bg-amber-50 px-3.5 py-3 text-sm text-amber-900">No alcanza el stock. Encargala a fábrica, o esperá a que entre mercadería: cuando haya stock vas a poder entregarla desde acá.</p>
             : <p className="rounded-xl bg-sky-50 px-3.5 py-3 text-sm text-sky-900">Encargada en <strong>{order.batch?.name}</strong>. Al recibir ese pedido, la venta queda reservada y lista para entregar.</p>)}
         {order.status === 'ready' && <p className="rounded-xl bg-emerald-50 px-3.5 py-3 text-sm text-emerald-900">Las unidades están reservadas para esta venta. Al entregarla se descuentan del stock.</p>}
-        {cancelled && <p className="rounded-xl bg-slate-100 px-3.5 py-3 text-sm text-slate-600">Esta venta está cancelada.</p>}
+        {cancelled && <p className="rounded-xl bg-slate-100 px-3.5 py-3 text-sm text-slate-600">Esta venta está cancelada.{order.paidCents > 0 && <> Quedan <strong>{fmt(order.paidCents)}</strong> cobrados sin devolver.</>}</p>}
 
         <div className="grid gap-6 md:grid-cols-[1.35fr_1fr]">
           <div className="space-y-6">

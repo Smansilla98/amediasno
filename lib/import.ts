@@ -42,6 +42,18 @@ export function parseTable(text: string): string[][] {
   return rows.map((cells) => cells.map((value) => value.trim())).filter((cells) => cells.some(Boolean))
 }
 
+/** Celda de Excel → texto como lo escribiría una persona acá: sin el formato de la planilla, que trae miles a la inglesa y teléfonos en notación científica. */
+export function cellText(value: unknown): string {
+  if (typeof value === 'number') return Number.isInteger(value) ? value.toFixed(0) : String(Number(value.toFixed(6))).replace('.', ',')
+  if (value instanceof Date) return value.toLocaleDateString('es-AR', { timeZone: 'UTC' })
+  return String(value ?? '').trim()
+}
+
+/** Un CSV guardado por Excel en Windows no viene en UTF-8: si no lo es, se lee como Windows-1252. */
+export function decodeText(bytes: ArrayBuffer | Uint8Array): string {
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(bytes) } catch { return new TextDecoder('windows-1252').decode(bytes) }
+}
+
 const normalize = (header: string) => header.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '')
 
 const PRODUCT_COLUMNS = {
@@ -98,7 +110,10 @@ function money(value: string | undefined): number | undefined | null {
   return Number.isInteger(cents) && cents >= 0 && cents <= 2_000_000_000 ? cents : null
 }
 
-const splitSizes = (value: string) => value.split(/[,;/|]/).map((size) => size.trim()).filter(Boolean).map((size) => SIZE_ALIAS[size.toUpperCase()] ?? size.slice(0, 12))
+/** Misma escritura para el mismo talle: «m» y «M», «XXL» y «2XL». Los talles propios («Único niño») quedan como están. */
+export const sizeKey = (size: string) => { const upper = size.trim().toUpperCase(); return SIZE_ALIAS[upper] ?? upper }
+const splitSizes = (value: string) => value.split(/[,;/|]/).map((size) => size.trim()).filter((size) => size && !NO_SIZE.includes(normalize(size)))
+  .map((size) => (STANDARD_SIZES as readonly string[]).includes(sizeKey(size)) ? sizeKey(size) : size.slice(0, 12))
 
 export function parseProducts(rows: string[][]): Parsed<ProductImport> {
   const issues: ImportIssue[] = []
@@ -173,10 +188,20 @@ export function parseCustomers(rows: string[][]): Parsed<CustomerImport> {
   return { items, issues, ignored: rest.map((index) => header[index]).filter(Boolean) }
 }
 
-/** Para no duplicar clientes: mismo teléfono (sólo dígitos, últimos 8) o, sin teléfono, mismo nombre. */
-export const customerKey = (customer: { name: string; phone?: string | null }) => {
-  const digits = (customer.phone ?? '').replace(/\D/g, '')
-  return digits.length >= 6 ? `tel:${digits.slice(-8)}` : `nombre:${customer.name.trim().toLowerCase()}`
+/**
+ * Para no duplicar clientes. Es el mismo si coincide el teléfono (últimos 8 dígitos);
+ * si a alguno de los dos le falta el teléfono, si coincide el nombre.
+ */
+export function customerIndex(rows: { name: string; phone?: string | null }[]) {
+  const phones = new Set<string>(), names = new Set<string>(), namesWithoutPhone = new Set<string>()
+  const read = (row: { name: string; phone?: string | null }) => {
+    const digits = (row.phone ?? '').replace(/\D/g, '')
+    return { phone: digits.length >= 6 ? digits.slice(-8) : '', name: row.name.trim().replace(/\s+/g, ' ').toLowerCase() }
+  }
+  const add = (row: { name: string; phone?: string | null }) => { const { phone, name } = read(row); names.add(name); if (phone) phones.add(phone); else namesWithoutPhone.add(name) }
+  const has = (row: { name: string; phone?: string | null }) => { const { phone, name } = read(row); return phone ? phones.has(phone) || namesWithoutPhone.has(name) : names.has(name) }
+  rows.forEach(add)
+  return { add, has }
 }
 
 export const productKey = (product: { name: string; color?: string | null }) => `${product.name.trim().toLowerCase()}|${(product.color ?? '').trim().toLowerCase()}`
