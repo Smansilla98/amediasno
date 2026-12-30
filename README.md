@@ -64,6 +64,10 @@ Reglas:
 - Un producto se puede **borrar** solo si nunca se usó; si no, se **archiva**. Un pedido a fábrica
   se puede borrar mientras no se recibió: sus ventas vuelven a Pendiente.
 - Cancelar una venta libera su reserva (o devuelve las unidades, si ya se había entregado).
+- Si una venta cancelada tenía pagos, **Registrar devolución** anota la plata devuelta: baja lo cobrado y
+  saca el importe de la cuenta de Caja elegida.
+- **Anular un pago** borra también su movimiento de Caja (quedan enlazados por `cash_movements.payment_id`).
+- **Reportes** se puede ver por mes, año o fechas a elección. En **Mi cuenta** las descargas aceptan un rango.
 - WhatsApp en clientes, proveedores, ventas y pedidos a fábrica: abre `wa.me` con el mensaje
   preparado; **no lo envía solo**.
 
@@ -133,6 +137,45 @@ conservar las sesiones abiertas (si no, solo hay que volver a ingresar).
 
 `products.requested_stock` ya no se usa: «En camino» se calcula desde los pedidos a fábrica abiertos.
 
+### La Chilinga (sección pública)
+
+`/la-chilinga` se ve sin iniciar sesión: muestra la colección en 3D, permite cambiar colores, dibujos, logos y
+número, y descarga fotos, molde pintado y proyecto. No lee la base ni la sesión.
+Los prototipos originales están en `/la-chilinga/herramientas/*.html`, con una política (CSP en `next.config.mjs`)
+que les impide hablar con el servidor.
+
+`/la-chilinga/estudio` arma prendas desde cero, en 2D: calce, cuello, mangas, cierre, capucha, bolsillos, tela, colores y
+gráficos, con bloques (sedes) y variantes, hoja de contacto, plano en cm, ficha y prompt para Gemini.
+
+- **Hechas por A Medias No**, arriba del catálogo, carga las prendas que ya se fabrican como variante nueva. Están en
+  `disenos.js`, con el logo y los dibujos (zigzag, franjas curvas, cuñas). La ficha y el prompt llevan marca
+  (A Medias No) y cliente (La Chilinga).
+- **Precios, talles y contacto** de la página pública están en `lib/la-chilinga/venta.ts`. Las tablas de talles se
+  repiten en `disenos.js` (el estudio no se compila): si cambia una medida, hay que tocar los dos.
+- Es HTML y JavaScript sin compilar, en `public/la-chilinga/herramientas/estudio/`: `catalogo.js` (prendas y opciones,
+  en español e inglés), `geo.js` (siluetas y medidas), `materiales.js` (telas), `app.js` (edición) y `salida.js`
+  (prompt, ficha, PDF, ZIP, abrir archivos). `datos.js` son las letras y los logos incrustados.
+- Corre en un iframe aislado del panel, porque abre archivos de terceros. Todo lo que se abre pasa por `limpiarDoc`.
+  El guardado lo hace la página que lo contiene (`components/la-chilinga/estudio-prendas.tsx`) en IndexedDB: queda en
+  ese navegador, no en el servidor. Para pasarlo a otra máquina: Exportar → Guardar proyecto.
+- El **pack del bloque** es un `.zip` con `pack.json` (se vuelve a abrir en el estudio), una carpeta por variante
+  (`foto.png`, `plano.png`, `ficha.json`, `ficha.pdf`, `prompt.txt`) y los archivos originales en `archivos/`.
+  `ficha.json` trae `bloque`, `variante`, `prenda` (`fit`, `cuello`, `mangas`, `cierre`, `capucha`, `bolsillos`…),
+  `material`, `colores`, `medidas_cm` y `graficos` con archivo, ubicación, cm, escala, técnica y tinta: es lo que
+  puede leer otro sistema.
+- Las medidas del plano salen de un talle base calculado por `geo.js`, no de una moldería de taller.
+
+- Productos: `lib/la-chilinga/coleccion.ts`. Paleta oficial (brief de identidad v3): `lib/la-chilinga/paleta.ts`,
+  repetida como variables en `app/la-chilinga/la-chilinga.css`.
+- Cómo se pinta la tela y el relieve de costuras, dobladillos y elásticos: `lib/la-chilinga/pintar.ts`.
+- Letras en `public/la-chilinga/fuentes/`: Los Piojos y Chilinga Espalda (versiones propias) y Oswald.
+- Modelos: `blender -b --python scripts/la-chilinga/prendas.py -- camiseta /tmp/modelos` (Blender 4.5, unos 5
+  minutos por prenda; con `--rapido` al final, una prueba en menos de uno). Copiar el `.glb` a
+  `public/la-chilinga/modelos/` y el `.json` a `lib/la-chilinga/moldes/`: van siempre juntos. Las medidas de
+  cada molde, en cm, están al principio del script.
+- Fotos del catálogo (Blender + la app corriendo): `python scripts/la-chilinga/fotos.py http://localhost:3000`.
+  Repetirlo si cambian los modelos o la colección.
+
 ### Teléfonos para WhatsApp
 
 Para Argentina aceptamos número con área (`11 5555 5555`), formato local con `0`/`15`
@@ -146,6 +189,7 @@ Para Argentina aceptamos número con área (`11 5555 5555`), formato local con `
 - `pnpm audit --prod` sin vulnerabilidades: `xlsx` viene del CDN oficial de SheetJS (la versión de
   npm quedó sin parches) y `pnpm-workspace.yaml` fuerza versiones parcheadas de dependencias internas.
 - Para actualizar Next: `pnpm add next@<versión>` y correr pruebas y build.
+- Cada push a `main` y cada pull request corre tipos, pruebas, build y auditoría (`.github/workflows/ci.yml`).
 
 ### Pruebas de inventario
 

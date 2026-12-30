@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Chilinga · Estudio de indumentaria</title>
+<style>
+:root{--bg:#F4F2EE;--card:#FFFFFF;--ink:#15110E;--soft:#5F5A54;--line:#DDD8D0;--acc:#F26A1B;--cel:#2BA8E0;--ver:#3DAE49;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{min-height:40px;padding:0 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);cursor:pointer}
+button:hover{border-color:#bdb6ab}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+button:disabled{opacity:.4;cursor:default}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;border-bottom:2px solid var(--ink);background:var(--card);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto;min-width:0}.brand b{font:800 18px Inter,system-ui,sans-serif;letter-spacing:-.01em;white-space:nowrap}
+.brand .dots{display:flex;gap:3px}.brand .dots i{width:12px;height:12px;border-radius:50%;border:1.5px solid var(--ink)}
+.brand span{color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:36vw}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:999px;padding:2px;background:var(--bg)}.seg button{border:0;border-radius:999px;min-height:34px;background:transparent}.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.app{display:grid;grid-template-columns:220px minmax(0,1fr) 380px;gap:16px;padding:16px;max-width:1700px;margin:0 auto;align-items:start}
+.cat,.insp{background:var(--card);border:2px solid var(--ink);border-radius:18px;box-shadow:5px 5px 0 var(--ink);padding:12px;position:sticky;top:76px;max-height:calc(100vh - 96px);overflow:auto}
+.cat h2,.insp h3{margin:12px 0 6px;font-size:15px}
+.cat input{width:100%;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg)}
+details{border-bottom:1px solid var(--line)}summary{cursor:pointer;padding:10px 4px;font-weight:600;display:flex;justify-content:space-between;align-items:center;list-style:none}summary::-webkit-details-marker{display:none}
+summary small{color:var(--soft);font-weight:500;background:var(--bg);border-radius:999px;padding:1px 8px}
+.items{display:grid;gap:4px;padding:0 0 10px}.items button{text-align:left;min-height:36px;border-color:transparent;background:transparent}.items button[aria-pressed=true]{background:var(--ink);color:#fff}
+.stage{min-width:0}
+.card{position:relative;background:var(--card);border:2px solid var(--ink);border-radius:22px;box-shadow:6px 6px 0 var(--ink);overflow:hidden}
+#canvas{overflow:auto;background:radial-gradient(120% 90% at 50% 40%,#fff 0%,#fbfbfb 60%,#f7f7f7 100%);min-height:62vh;display:grid;place-items:center;padding:20px 10px 70px;touch-action:pan-x pan-y}#canvas [data-layer],#canvas [data-h]{touch-action:none}
+#canvas.chk{background:repeating-conic-gradient(#ececec 0 25%,#fff 0 50%) 0 0/22px 22px}
+#canvas.plano{background:#fff}[data-h=s]{cursor:nwse-resize}[data-h=r]{cursor:grab}body.soltando #canvas{outline:4px dashed var(--acc);outline-offset:-10px}
+#canvas svg{display:block;max-width:none;height:auto;user-select:none}
+#canvas [data-layer]{cursor:move}#canvas [data-z]{cursor:pointer}
+.zbar{position:absolute;left:14px;bottom:14px;display:flex;align-items:center;gap:2px;background:#fff;border-radius:14px;padding:4px;box-shadow:0 4px 18px #0002}
+.zbar button{border:0;min-width:40px;font-size:20px;background:transparent;color:var(--ink)}.zbar button[aria-pressed=true]{background:#15110E14;color:var(--ink)}.zbar i{width:1px;height:22px;background:var(--line);margin:0 6px}
+.zbar .ic{display:inline-block;width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);vertical-align:middle}.ic.chk{background:repeating-conic-gradient(#bbb 0 25%,#fff 0 50%) 0 0/8px 8px}.ic.wh{background:#f7f7f7}
+.badge{position:absolute;left:14px;top:12px;font:600 13px Inter,sans-serif;background:#fffd;padding:5px 10px;border-radius:999px;border:1.5px solid var(--line)}
+.under{display:flex;justify-content:space-between;gap:12px;color:var(--soft);font-size:13.5px;margin:14px 4px 0;flex-wrap:wrap}
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:10px;position:sticky;top:-12px;background:var(--card);padding:4px 0 8px;z-index:2}
+.tabs button{padding:0 4px;font-size:13px;min-height:38px}.tabs button[aria-selected=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.f{display:grid;gap:4px;margin:10px 0;font-size:14px}.f>span{font-weight:600}.f select,.f input:not([type=checkbox]):not([type=color]):not([type=range]){min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;background:var(--bg);width:100%}
+fieldset.f{border:1.5px solid var(--line);border-radius:12px;padding:8px 10px}legend{font-weight:600;padding:0 4px}
+.chk{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}.chk label,.chkl{display:flex;align-items:center;gap:6px;font-weight:500;min-height:32px}
+input[type=checkbox]{width:18px;height:18px;accent-color:var(--ink)}input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=color]{width:46px;height:40px;border:1.5px solid var(--line);border-radius:10px;padding:2px;background:#fff;cursor:pointer}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.row{display:flex;gap:8px;align-items:center}.row .hex{width:100px;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font-family:ui-monospace,monospace}
+.zones{display:flex;flex-wrap:wrap;gap:6px}.zones button{min-height:34px;font-size:13.5px;display:flex;align-items:center;gap:6px;padding:0 10px}.zones i{width:14px;height:14px;border-radius:50%;border:1px solid #0003}
+.zones button[aria-pressed=true]{background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--acc)}
+.pal{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.pal button{width:30px;height:30px;min-height:30px;padding:0;border-radius:50%;border:1.5px solid #0002}
+.hint,.meta,.mut{color:var(--soft);font-size:13.5px;margin:6px 0}
+.wide{width:100%;margin-top:6px}.ghost{background:transparent}
+.addrow{display:grid;grid-template-columns:1fr 1fr;gap:6px}.addrow button{font-weight:600}
+.libd{margin:10px 0;border:1.5px solid var(--line);border-radius:12px;padding:0 10px}.lib{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-bottom:10px}.lib button{height:64px;padding:4px;background:repeating-conic-gradient(#8f8f8f 0 25%,#a3a3a3 0 50%) 0 0/10px 10px}.lib img{max-width:100%;max-height:100%;display:block;margin:auto}.lib.mini{grid-template-columns:repeat(7,1fr)}.lib.mini button{height:40px}
+.layers{display:grid;gap:4px;margin:10px 0}.ly{display:grid;grid-template-columns:1fr repeat(5,32px);gap:3px;align-items:center}.ly button{min-height:34px;padding:0;font-size:14px}.ly .nm{text-align:left;padding:0 8px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.ly .nm small{display:block;color:var(--soft);font-size:11.5px;line-height:1}
+.ly[aria-selected=true] .nm{border:2px solid var(--ink);box-shadow:2px 2px 0 var(--acc)}
+.pcols{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+.exp{display:grid;grid-template-columns:1fr 1fr;gap:6px}.exp button{min-height:44px;font-weight:600}.exp .dk{background:var(--ink);color:#fff;border-color:var(--ink);grid-column:1/-1}
+pre.ficha{white-space:pre-wrap;background:var(--bg);border-radius:10px;padding:10px;font:12.5px/1.45 ui-monospace,Menlo,monospace;max-height:240px;overflow:auto;margin:6px 0}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;opacity:0;transition:.2s;pointer-events:none;z-index:9}#toast.on{opacity:1;transform:translateX(-50%)}
+.insp h4{margin:14px 0 6px;font-size:13.5px}
+[hidden]{display:none!important}
+.pills{display:flex;flex-wrap:wrap;gap:5px}.pills button{min-height:34px;padding:0 11px;border-radius:999px;font-size:13.5px;display:inline-flex;align-items:center;gap:6px}.pills i,.fila i,.chkl i{width:13px;height:13px;border-radius:50%;border:1px solid #0003;flex:none}
+.grupos{display:flex;gap:2px;flex-wrap:wrap;margin:14px -12px 4px;padding:0 12px;border-bottom:2px solid var(--ink)}.grupos button{border:0;border-radius:9px 9px 0 0;min-height:36px;padding:0 9px;font-size:13.5px;white-space:nowrap;background:transparent}.grupos button[aria-pressed=true]{background:var(--ink)}
+.telas{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding-bottom:8px}.tela{display:grid;grid-template-columns:38px 1fr;gap:8px;align-items:center;text-align:left;padding:5px;min-height:50px;font-size:13px;line-height:1.2}.tela i{width:38px;height:38px;border-radius:7px;border:1px solid #0002}.tela small{display:block;opacity:.7;font-size:11.5px;margin-top:2px}
+.blq{outline:2px solid var(--ink);outline-offset:1px}
+.acts{display:grid;gap:5px;padding-bottom:10px}.act{display:grid;grid-template-columns:48px minmax(0,1fr) 32px 32px 32px;gap:4px;align-items:center}.act button{padding:0;min-height:34px}.act button:first-child{height:48px;padding:3px;background:repeating-conic-gradient(#8f8f8f 0 25%,#a3a3a3 0 50%) 0 0/10px 10px}.act img{max-width:100%;max-height:40px;display:block;margin:auto}.act input{width:100%;border:0;border-bottom:1px solid var(--line);background:transparent;padding:2px}.act small{color:var(--soft);font-size:11.5px}
+  .lib button[aria-pressed=true]{color:var(--ink);box-shadow:0 0 0 2px var(--acc)}
+.props{border-top:2px solid var(--ink);margin-top:12px}.aviso{background:#FDE8DA;border-radius:10px;padding:8px 10px;font-size:13.5px;margin:6px 0}
+.dk{background:var(--ink);color:#fff;border-color:var(--ink)}.ancho{grid-column:1/-1;margin:0}.chkg{display:flex;flex-wrap:wrap;gap:2px 16px}
+.row .pal{margin:0}.row{flex-wrap:wrap;margin:6px 0}
+#bloques{margin-bottom:12px;display:grid;gap:8px}.fila{display:flex;gap:6px;overflow-x:auto;padding:2px}.fila button{white-space:nowrap;display:inline-flex;align-items:center;gap:7px;font-weight:600;flex:none}.fila.va button{min-height:34px;font-size:13.5px;border-radius:999px;font-weight:500}.fila .mas{border-style:dashed;background:transparent;color:var(--soft)}
+dialog{border:2px solid var(--ink);border-radius:20px;padding:18px;width:min(1200px,94vw);max-height:92vh;color:var(--ink);background:var(--card)}dialog::backdrop{background:#15110ea0}dialog header{display:flex;gap:8px;align-items:center;flex-wrap:wrap}dialog h2{margin:0 auto 0 0;font-size:20px}dialog h4{margin:12px 0 6px}
+#hojaGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:14px}#hojaGrid button{padding:6px;text-align:left}#hojaGrid .mar{display:block;background:#f7f7f7;border-radius:7px;overflow:hidden}#hojaGrid img{width:100%;display:block}#hojaGrid b{display:block;padding:6px 4px 2px;font-size:14px}
+@media(max-width:1200px){.app{grid-template-columns:220px minmax(0,1fr)}.insp{grid-column:1/-1;position:static;max-height:none}.tabs{position:static}}
+@media(max-width:760px){.app{grid-template-columns:minmax(0,1fr)}.stage{display:contents}#aviso,#bloques{order:0}.card{order:1;position:sticky;top:6px;z-index:4;min-width:0}.under{display:none}.cat{order:2;position:static;max-height:230px}.insp{order:3}#bloques{min-width:0;margin:0}.app{padding:10px}#canvas{min-height:0;padding:10px 4px 64px}.top{position:static}.act button,.ly button{min-height:40px}.brand span{display:none}.brand{flex-basis:100%}.brand b{white-space:normal;font-size:16px;line-height:1.2}.top{gap:6px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="dots" aria-hidden="true"><i style="background:var(--cel)"></i><i style="background:var(--acc)"></i><i style="background:var(--ver)"></i></div><b>Estudio de A Medias No para La Chilinga</b><span id="title"></span></div>
+  <button id="undo" data-a="undo" aria-label="Deshacer" title="Deshacer (Ctrl+Z)">↶</button><button id="redo" data-a="redo" aria-label="Rehacer" title="Rehacer (Ctrl+Shift+Z)">↷</button>
+  <div class="seg" role="group" aria-label="Vista"><button data-view="foto" aria-pressed="true">Foto</button><button data-view="plano" aria-pressed="false">Plano técnico</button><button data-view="ambas" aria-pressed="false">Las dos</button></div>
+  <div class="pills" role="group" aria-label="Ayudas que no salen en la foto"><button data-a="cotas" aria-pressed="false">Cotas</button><button data-a="guias" aria-pressed="false">Guías de estampa</button><button data-a="margen" aria-pressed="false">Margen de costura</button><button data-a="rotulos" aria-pressed="true">Rótulos</button></div>
+</header>
+<main class="app">
+  <aside class="cat" aria-label="Catálogo de prendas">
+    <input id="q" type="search" placeholder="Buscar prenda…" aria-label="Buscar prenda">
+    <div id="catlist"></div>
+  </aside>
+  <section class="stage">
+    <p class="aviso" id="aviso" hidden>Lo que hagas acá no se guarda solo. Antes de cerrar, usá Exportar y Guardar proyecto.</p>
+    <div id="bloques"></div>
+    <div class="card">
+      <div id="canvas"></div>
+      <div class="zbar" aria-label="Zoom y fondo"><button data-a="zin" aria-label="Acercar">+</button><button data-a="zout" aria-label="Alejar">−</button><i></i><button data-bg="transp" aria-pressed="false" aria-label="Fondo transparente" title="Fondo transparente"><span class="ic chk"></span></button><button data-bg="studio" aria-pressed="true" aria-label="Fondo de estudio" title="Fondo de estudio"><span class="ic wh"></span></button></div>
+    </div>
+    <div class="under"><span>Tocá una zona para pintarla. Arrastrá los gráficos, o movelos con las flechas. Soltá tus archivos sobre la prenda.</span></div>
+  </section>
+  <aside class="insp" aria-label="Propiedades">
+    <div class="tabs" role="tablist"><button role="tab" data-tab="prenda" aria-selected="true">Prenda</button><button role="tab" data-tab="tela" aria-selected="false">Tela</button><button role="tab" data-tab="color" aria-selected="false">Color</button><button role="tab" data-tab="graficos" aria-selected="false">Gráficos</button><button role="tab" data-tab="bloques" aria-selected="false">Bloques</button><button role="tab" data-tab="exportar" aria-selected="false">Exportar</button></div>
+    <div id="insp"></div>
+  </aside>
+</main>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="hoja" aria-labelledby="hojaT"><header><h2 id="hojaT">Hoja de contacto</h2><button id="hojaBajar">Descargar hoja</button><button id="hojaCerrar">Cerrar</button></header><p class="hint">Tu diseño sobre cada color y tela. Tocá una para sumarla como variante del bloque.</p><div id="hojaOps"></div><div id="hojaGrid"></div></dialog>
+<script src="estudio/datos.js"></script>
+<script src="estudio/geo.js"></script>
+<script src="estudio/catalogo.js"></script>
+<script src="estudio/materiales.js"></script>
+<script src="estudio/arte.js"></script>
+<script src="estudio/disenos.js"></script>
+<script src="estudio/app.js"></script>
+<script src="estudio/salida.js"></script>
+</body>
+</html>
