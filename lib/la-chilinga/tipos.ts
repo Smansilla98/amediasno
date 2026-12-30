@@ -65,7 +65,8 @@ export type Arte = {
   tam: number
   giro?: number
 } & (
-  | { tipo: 'imagen'; src: string; color?: string }
+  /** `opacidad` de 0 a 1: para un arte en tono sobre tono. */
+  | { tipo: 'imagen'; src: string; color?: string; opacidad?: number }
   | { tipo: 'texto'; texto: string; fuente: Fuente; color: string }
 )
 

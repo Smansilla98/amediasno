@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Fragment, useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
 import { Otras, type Hermana } from '@/components/la-chilinga/otras'
 import { Pedido } from '@/components/la-chilinga/pedido'
 import { VISTAS } from '@/components/la-chilinga/visor'
@@ -10,6 +10,7 @@ import type { Escena, Vista } from '@/lib/la-chilinga/escena'
 import { MOLDES } from '@/lib/la-chilinga/moldes'
 import { MARCA, colorDe, luminancia } from '@/lib/la-chilinga/pintar'
 import { aArchivo, deArchivo } from '@/lib/la-chilinga/proyecto'
+import type { Taller } from '@/lib/la-chilinga/taller'
 import { PARTES, PRENDAS, type Arte, type Capa, type Cara, type Diseno, type Fuente, type Parte } from '@/lib/la-chilinga/tipos'
 
 const LETRAS: { fuente: Fuente; nombre: string }[] = [{ fuente: 'piojos', nombre: 'Los Piojos' }, { fuente: 'bajada', nombre: 'Cartel' }, { fuente: 'espalda', nombre: 'Números Chilinga' }]
@@ -101,7 +102,7 @@ function Paleta({ valor, onChange, etiqueta }: { valor: string; onChange: (color
 
 type Pestana = 'colores' | 'dibujo' | 'logos' | 'descargar'
 
-export function Estudio({ producto, hermanas }: { producto: Producto; hermanas: Hermana[] }) {
+export function Estudio({ producto, hermanas, taller }: { producto: Producto; hermanas: Hermana[]; taller?: Taller }) {
   const { slug } = producto
   const [variante, setVariante] = useState<number | null>(0)
   const [diseno, setDiseno] = useState<Diseno>(producto.variantes[0].diseno)
@@ -333,6 +334,14 @@ export function Estudio({ producto, hermanas }: { producto: Producto; hermanas: 
             </div>
             <label className="chi-subir">Abrir un proyecto<input type="file" accept="application/json,.json" onChange={(e) => { void abrir(e.target.files?.[0]); e.target.value = '' }} /></label>
             <dl className="chi-datos"><dt>Prenda</dt><dd>{PRENDAS[diseno.prenda]}</dd><dt>Tela sugerida</dt><dd>{producto.tela}</dd><dt>Técnica</dt><dd>{producto.tecnica}</dd></dl>
+            {taller && <details className="chi-ficha"><summary>Cómo se hace</summary>
+              <dl className="chi-datos">
+                {taller.hechura.map(([que, como]) => <Fragment key={que}><dt>{que}</dt><dd>{como}</dd></Fragment>)}
+                <dt>Complejidad</dt><dd>{taller.complejidad}, de costo {taller.costo}</dd>
+                <dt>Producción</dt><dd>{taller.produccion}</dd>
+                <dt>Más simple</dt><dd>{taller.simple}</dd>
+              </dl>
+            </details>}
           </>}
           <p role="status" className="chi-aviso">{aviso}</p>
         </div>

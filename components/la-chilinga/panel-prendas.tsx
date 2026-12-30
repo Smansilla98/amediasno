@@ -2,15 +2,18 @@
 
 import Link from 'next/link'
 import { useRef, useState } from 'react'
-import { mostrarFicha, ordenarFichas } from '@/app/actions/showcase'
+import { mostrarFicha, mostrarFichas, ordenarFichas } from '@/app/actions/showcase'
+import { SoloALaVenta } from '@/components/la-chilinga/solo-a-la-venta'
 import { pesos } from '@/lib/la-chilinga/venta'
 import type { Result } from '@/lib/session'
 
-type Fila = { slug: string; nombre: string; precio: number | null; foto: string; visible: boolean; hecha: boolean; delEstudio: boolean }
+type Fila = { slug: string; nombre: string; precio: number | null; foto: string; visible: boolean; hecha: boolean; delEstudio: boolean; producto?: string }
 
 export function PanelPrendas({ prendas }: { prendas: Fila[] }) {
   const [lista, setLista] = useState(prendas)
   const [aviso, setAviso] = useState<{ texto: string; error?: boolean } | null>(null)
+  const [revisando, setRevisando] = useState(false)
+  const ocultas = lista.filter((p) => !p.visible)
   const cola = useRef(Promise.resolve())
 
   /** Guarda de a una, en el orden en que se tocó: el último cambio es el que queda. */
@@ -28,9 +31,19 @@ export function PanelPrendas({ prendas }: { prendas: Fila[] }) {
     setLista(lista.map((x) => (x.slug === p.slug ? { ...x, visible: !p.visible } : x)))
     guardar(() => mostrarFicha(p.slug, !p.visible), p.visible ? `«${p.nombre}» ya no se ve en la página.` : `«${p.nombre}» está a la vista.`)
   }
+  function alternarVarias(slugs: string[], visible: boolean) {
+    setLista(lista.map((x) => (slugs.includes(x.slug) ? { ...x, visible } : x)))
+    const n = slugs.length
+    guardar(() => mostrarFichas(slugs, visible), visible ? (n === 1 ? 'La prenda está a la vista.' : `Las ${n} prendas están a la vista.`) : n === 1 ? 'Se ocultó una prenda.' : `Se ocultaron ${n} prendas.`)
+  }
 
   return (
     <>
+      <div className="chi-acciones-lista">
+        <button type="button" className="chi-boton-claro" disabled={ocultas.length === lista.length} onClick={() => setRevisando(true)}>Ocultar las que no están a la venta</button>
+        {ocultas.length > 0 && <button type="button" className="chi-boton-claro" onClick={() => alternarVarias(ocultas.map((p) => p.slug), true)}>{ocultas.length === 1 ? 'Mostrar la oculta' : `Mostrar las ${ocultas.length} ocultas`}</button>}
+      </div>
+      {revisando && <SoloALaVenta prendas={lista.filter((p) => p.visible)} alOcultar={(slugs) => alternarVarias(slugs, false)} alCerrar={() => setRevisando(false)} />}
       <ul className="chi-filas">
         {lista.map((p, i) => (
           <li key={p.slug} data-oculta={!p.visible || undefined}>

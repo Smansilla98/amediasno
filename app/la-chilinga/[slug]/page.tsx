@@ -5,6 +5,7 @@ import { cache } from 'react'
 import { Estudio } from '@/components/la-chilinga/estudio'
 import { PrendaDibujada } from '@/components/la-chilinga/prenda-dibujada'
 import { esAdmin, leerFichas } from '@/lib/la-chilinga/publicadas'
+import { TALLER } from '@/lib/la-chilinga/taller'
 
 type Props = { params: Promise<{ slug: string }> }
 
@@ -29,7 +30,7 @@ export default async function Page({ params }: Props) {
   return (
     <main id="contenido">
       {admin && <div className="chi-barra-admin"><p>{ficha.visible ? 'La ven todos.' : 'Está oculta: sólo la ves vos.'}</p><Link className="chi-boton-claro" href={`/la-chilinga/editar/${ficha.slug}`}>Editar prenda</Link></div>}
-      <Vista key={`${ficha.slug}-${ficha.version ?? ''}`} producto={ficha} hermanas={hermanas} />
+      <Vista key={`${ficha.slug}-${ficha.version ?? ''}`} producto={ficha} hermanas={hermanas} taller={ficha.version ? undefined : TALLER[ficha.slug]} />
     </main>
   )
 }

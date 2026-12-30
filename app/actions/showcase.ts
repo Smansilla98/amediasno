@@ -21,6 +21,19 @@ async function guardar(userId: string, slug: string, cambios: Partial<typeof sho
 export async function guardarFicha(slug: string, campos: CamposFicha) { return run((userId) => guardar(userId, slug, datosDe(campos))) }
 export async function mostrarFicha(slug: string, visible: boolean) { return run((userId) => guardar(userId, slug, { visible: visible === true })) }
 
+/** Muestra u oculta varias juntas: o cambian todas o ninguna. */
+export async function mostrarFichas(slugs: string[], visible: boolean) {
+  return run(async (userId) => {
+    if (!Array.isArray(slugs) || !slugs.length || slugs.length > 1000 || new Set(slugs).size !== slugs.length) throw new UserError('No se pudo guardar. Recargá la página.')
+    await db.transaction(async (tx) => {
+      const propias = new Set((await tx.select({ slug: showcaseItems.slug }).from(showcaseItems)).map((f) => f.slug))
+      const filas = slugs.filter((slug) => propias.has(slug) || delCodigo(slug)).map((slug) => ({ slug, userId, visible: visible === true }))
+      if (filas.length) await tx.insert(showcaseItems).values(filas).onConflictDoUpdate({ target: showcaseItems.slug, set: { visible: sql`excluded.visible`, updatedAt: new Date() } })
+    })
+    refrescar()
+  })
+}
+
 export async function ordenarFichas(slugs: string[]) {
   return run(async (userId) => {
     if (!Array.isArray(slugs) || slugs.length > 1000 || new Set(slugs).size !== slugs.length) throw new UserError('No se pudo guardar el orden. Recargá la página.')

@@ -70,7 +70,7 @@ function capa(valor: Record<string, unknown>): Capa | null {
 
 function pieza(valor: Record<string, unknown>, i: number): Arte | null {
   const base = { id: `p${i}`, cara: valor?.cara === 'espalda' ? 'espalda' as const : 'frente' as const, x: numero(valor?.x, -80, 80, 0), y: numero(valor?.y, -10, 120, 40), tam: numero(valor?.tam, 0.5, 60, 10), giro: numero(valor?.giro, -180, 180, 0) }
-  if (valor?.tipo === 'imagen' && esImagen(valor.src)) return { ...base, tipo: 'imagen', src: valor.src, ...(esHex(valor.color) && { color: valor.color }) }
+  if (valor?.tipo === 'imagen' && esImagen(valor.src)) return { ...base, tipo: 'imagen', src: valor.src, ...(esHex(valor.color) && { color: valor.color }), ...(valor.opacidad !== undefined && { opacidad: numero(valor.opacidad, 0, 1, 1) }) }
   if (valor?.tipo === 'texto' && typeof valor.texto === 'string') return { ...base, tipo: 'texto', texto: valor.texto.slice(0, 40), fuente: valor.fuente === 'bajada' || valor.fuente === 'piojos' ? valor.fuente : 'espalda', color: esHex(valor.color) ? valor.color : '#15110E' }
   return null
 }

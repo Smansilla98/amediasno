@@ -84,7 +84,7 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-precios li > .chi-enlace { justify-content: flex-end; }
 .chi-precios details { grid-column: 1 / -1; }
 .chi-precios .chi-ayuda { color: inherit; }
-:is(.chi-precios, .chi-pedido) summary { cursor: pointer; font-weight: 600; padding: 0.65rem 0; width: fit-content; }
+:is(.chi-precios, .chi-pedido, .chi-ficha) summary { cursor: pointer; font-weight: 600; padding: 0.65rem 0; width: fit-content; }
 .chi-talles { width: 100%; max-width: 30rem; border-collapse: collapse; margin: 0.5rem 0; font-variant-numeric: tabular-nums; }
 .chi-talles :is(th, td) { text-align: left; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid rgb(0 0 0 / 0.25); }
 .chi-talles th { font-weight: 700; }
@@ -187,6 +187,7 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-descargas span { color: var(--suave); font-size: 0.95rem; }
 .chi-datos { display: grid; grid-template-columns: auto 1fr; gap: 0.35rem 1.25rem; font-size: 0.95rem; }
 .chi-datos dt { font-weight: 700; }
+.chi-ficha .chi-datos { padding-bottom: 0.75rem; }
 .chi-aviso:empty { display: none; }
 .chi-aviso { font-weight: 600; }
 /* Otras prendas: una tira fija al pie de la pantalla, que no corta la prenda que se está editando. */
@@ -286,6 +287,16 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-admin { max-width: 1120px; margin: 0 auto; padding: clamp(1.25rem, 4vw, 3rem) var(--margen) 6rem; }
 .chi-admin h1 { font-size: clamp(1.75rem, 4vw, 2.75rem); }
 .chi-admin-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.chi-acciones-lista { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 1.25rem; }
+.chi-dialogo-venta { width: min(680px, 96vw); }
+.chi-dialogo-venta .chi-dialogo-lado { flex: 1; min-height: 0; border-left: 0; }
+.chi-revisar { border-top: 1px solid var(--linea); }
+.chi-revisar label { display: grid; grid-template-columns: 22px 56px minmax(0, 1fr); align-items: center; gap: 0.9rem; padding: 0.5rem 0; border-bottom: 1px solid var(--linea); cursor: pointer; }
+.chi-revisar input { width: 22px; height: 22px; accent-color: var(--tinta); }
+.chi-revisar img { width: 56px; height: auto; aspect-ratio: 800 / 920; object-fit: cover; background: var(--papel); }
+.chi-revisar label:not(:has(:checked)) img { opacity: 0.4; }
+.chi-revisar :is(strong, small) { display: block; }
+.chi-revisar small { color: var(--suave); font-size: 0.95rem; }
 .chi-filas { margin-top: 1.5rem; border-top: 1px solid var(--linea); }
 .chi-filas li { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--linea); }
 .chi-filas img { width: 84px; height: auto; aspect-ratio: 800 / 920; object-fit: cover; background: var(--papel); }
@@ -314,6 +325,9 @@ html:has(.chi) { scroll-behavior: smooth; }
   .chi-dialogo-cuerpo { display: block; overflow-y: auto; }
   .chi-dialogo-3d .chi-visor { flex: none; height: 48dvh; }
   .chi-dialogo-3d .chi-opciones { padding-inline: var(--margen); }
+  .chi-dialogo-venta .chi-dialogo-lado { overflow-y: auto; }
+  .chi-dialogo-venta .chi-dialogo-pie { bottom: -1.25rem; }
+  .chi-acciones-lista > * { flex: 1 1 100%; }
   .chi-dialogo-lado { overflow: visible; border-left: 0; padding-inline: var(--margen); }
   .chi-dialogo-pie { bottom: 0; margin: 0 calc(var(--margen) * -1) -1.25rem; padding-inline: var(--margen); }
   .chi-dialogo-pie .chi-boton { width: 100%; }

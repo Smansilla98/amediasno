@@ -409,7 +409,7 @@ function terminaciones(c: C, p: Plano, diseno: Diseno, cara: Cara) {
 }
 
 function dibujarArte(c: C, pieza: Arte) {
-  if (pieza.tipo === 'imagen') { estampar(c, pieza.src, pieza.x, pieza.y, { ancho: pieza.tam }, pieza.color, (pieza.giro ?? 0) * RAD); return }
+  if (pieza.tipo === 'imagen') { c.globalAlpha = pieza.opacidad ?? 1; estampar(c, pieza.src, pieza.x, pieza.y, { ancho: pieza.tam }, pieza.color, (pieza.giro ?? 0) * RAD); c.globalAlpha = 1; return }
   c.save()
   c.translate(pieza.x, pieza.y); c.rotate((pieza.giro ?? 0) * RAD); c.scale(1, -1)
   // Se escribe grande y se achica: hay navegadores que no dibujan bien letras de menos de 1 px de unidad.

@@ -114,6 +114,12 @@ export const COLECCION: Producto[] = [
       [sello('tricolor', 11, 54), logotipo('frente', -11, 55, 10, hueso), bajada('frente', -11, 52.9, 0.8, hueso), ...espalda(53, hueso)], { trama: tambores(base) })),
   },
   {
+    slug: 'franjas-ronda', nombre: 'Camiseta Franjas de la Ronda', prenda: 'camiseta', epoca: 'Años 80 y 90', tela: DEPORTIVA, tecnica: 'Sublimación, con el sello del pecho en DTF',
+    descripcion: 'Las tres franjas marchan juntas y, en el centro, va el sello grande en tono sobre tono, con la trama de tamborileros alrededor.',
+    variantes: ([['Franja angosta', [naranja, verde, celeste], 5.2, verde], ['Franja ancha', [celeste, naranja, verde], 8.4, naranja]] as const).map(([nombre, colores, ancho, puno]) => variante(nombre, 'camiseta', { cuerpo: colores[0], cuello: hueso, ribete: puno }, [{ tipo: 'rayas', colores: [...colores], ancho }],
+      [{ tipo: 'imagen', cara: 'frente', src: marca('sello-blanco-negro'), x: 0, y: 32, tam: 31, opacidad: 0.2 }, sello('blanco-negro', 11, 55, 7), ...espalda(54, hueso)], { trama: { ...tambores(naranja), opacidad: 0.13 } })),
+  },
+  {
     slug: 'franjas-limpia', nombre: 'Camiseta Franjas Limpia', prenda: 'camiseta', epoca: 'Años 80 y 90', tela: DEPORTIVA, tecnica: 'Sublimación',
     descripcion: 'Las mismas franjas, sin trama ni estampas: solo el sello en el pecho, como una camiseta clásica de club.',
     variantes: [variante('Franja angosta', 'camiseta', { cuerpo: naranja, cuello: hueso, ribete: verde }, [{ tipo: 'rayas', colores: [naranja, verde, celeste], ancho: 5.2 }], [sello('blanco-negro', 11, 55)]),

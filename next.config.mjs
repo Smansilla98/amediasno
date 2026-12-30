@@ -22,6 +22,13 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    // Los dos prototipos con los que nació el proyecto: la colección y el estudio los reemplazan, con los moldes cosidos.
+    return [
+      { source: '/la-chilinga/herramientas/coleccion.html', destination: '/la-chilinga#coleccion', permanent: false },
+      { source: '/la-chilinga/herramientas/creador.html', destination: '/la-chilinga/estudio', permanent: false },
+    ]
+  },
   async headers() {
     return [
       ...(process.env.NODE_ENV === 'production' ? [{ source: '/:path*', headers: securityHeaders }] : []),

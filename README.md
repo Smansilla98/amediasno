@@ -141,12 +141,15 @@ conservar las sesiones abiertas (si no, solo hay que volver a ingresar).
 
 `/la-chilinga` se ve sin iniciar sesión: muestra la colección en 3D, permite cambiar colores, dibujos, logos y
 número, y descarga fotos, molde pintado y proyecto. No lee la base ni la sesión.
-Los prototipos originales están en `/la-chilinga/herramientas/*.html`, con una política (CSP en `next.config.mjs`)
-que les impide hablar con el servidor.
+Los prototipos originales ya no se muestran: `coleccion.html` lleva a la colección, que tiene sus 17 prendas con los moldes
+cosidos y su ficha («Cómo se hace», en `lib/la-chilinga/taller.ts`), y `creador.html` lleva al estudio. Los archivos siguen
+en `public/la-chilinga/herramientas/`; las redirecciones están en `next.config.mjs`.
 
 **Publicar y administrar.** Con la sesión del panel iniciada, el estudio muestra **Publicar**: se revisa la prenda en 3D,
 se le pone nombre y precio, y aparece en la colección. `/la-chilinga/editar` administra todas las prendas (también las
 que vienen en el código): datos, orden, ocultar, borrar o reabrir el diseño. Cualquier cuenta del panel puede hacerlo.
+**Ocultar las que no están a la venta** propone dejar las marcadas «Ya se fabrica» y las que coinciden por nombre con un
+producto activo del panel (`lib/la-chilinga/cruce.ts`), y deja corregir la lista antes de aplicar.
 
 - Tablas `showcase_items` (datos; lo que está en `null` se hereda del código) y `showcase_files` (fotos, estampas y
   proyecto, en la base porque el disco de Railway se borra en cada deploy). Se leen en `lib/la-chilinga/publicadas.ts`,
