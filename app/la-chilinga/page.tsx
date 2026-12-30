@@ -2,6 +2,8 @@ import Image from 'next/image'
 import { Catalogo, type EnCatalogo } from '@/components/la-chilinga/catalogo'
 import { Precios } from '@/components/la-chilinga/precios'
 import { Portada } from '@/components/la-chilinga/portada'
+import { Ronda } from '@/components/la-chilinga/ronda'
+import { BAJADA, TITULO } from '@/lib/la-chilinga/textos'
 import { fotoDe, grupoDe, type Variante } from '@/lib/la-chilinga/coleccion'
 import { PALETA } from '@/lib/la-chilinga/paleta'
 import { leerFichas, publicas, type Ficha } from '@/lib/la-chilinga/publicadas'
@@ -28,16 +30,21 @@ export default async function Page() {
   const portada = [...elegidas, ...relleno].slice(0, DESTACADAS.length).map(({ p, fondo }) => ({ slug: p.slug, nombre: p.nombre, foto: fotoDe(p, 'tres'), diseno: p.variantes[0].diseno, fondo }))
   return (
     <main id="contenido">
-      {portada.length > 0 && <Portada prendas={portada} />}
+      {portada.length > 0 ? <Portada prendas={portada} /> : (
+        <section className="chi-portada" style={{ backgroundColor: PALETA.celeste }}>
+          <div className="chi-escenario"><Ronda /><Image src="/la-chilinga/marca/sello-tricolor.webp" alt="" width={640} height={640} className="chi-escenario-sello" priority /></div>
+          <div className="chi-portada-texto"><h1>{TITULO}</h1><p>{BAJADA}</p><a href="/la-chilinga/estudio" className="chi-boton">Armar una prenda</a></div>
+        </section>
+      )}
       <Catalogo prendas={fichas.map(enCatalogo)} />
       <Precios fichas={fichas} />
-      <section className="chi-taller" aria-labelledby="taller">
+      {fichas.some((f) => f.slug === 'camiseta-31') && <section className="chi-taller" aria-labelledby="taller">
         <div>
           <h2 id="taller">Del molde a la prenda</h2>
           <p>Cada modelo se cose en la computadora a partir de su molde plano y cae sobre un maniquí, como en el taller. Por eso el dibujo está en centímetros: un sello de 8,5 cm en pantalla mide 8,5 cm en la tela.</p>
         </div>
         <Image src="/la-chilinga/fotos/molde.webp" alt="Molde plano de la Camiseta 31: frente y espalda con las franjas, el número y el cartel TODOS" width={1400} height={760} />
-      </section>
+      </section>}
       <section className="chi-prototipos" aria-labelledby="prototipos">
         <h2 id="prototipos">Armá una prenda nueva</h2>
         <p>El estudio arma prendas nuevas para cada bloque. Se usa mejor en computadora.</p>

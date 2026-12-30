@@ -50,5 +50,5 @@ async function armar3D(){const it=ITEMS[ST.item],h=GEOM.h,img={},cm=v=>Math.roun
 
 async function ver3D(btn,publicar){if(window.parent===window)return toast('El 3D se abre desde la página del estudio');btn.disabled=true;toast('Armando el 3D…');try{const d=await armar3D();parent.postMessage({t:'estudio:3d',publicar,...d},'*')}catch(e){console.error(e);toast('No se pudo armar el 3D. Probá de nuevo')}finally{btn.disabled=false}}
 ACC.ver3d=b=>ver3D(b,false);ACC.publicar=b=>ver3D(b,true);
-addEventListener('message',async e=>{if(e.source!==parent||!e.data)return;if(e.data.t==='estudio:rol')$$('[data-a="publicar"]').forEach(b=>b.hidden=!e.data.admin);
+addEventListener('message',async e=>{if(e.source!==parent||!e.data)return;if(e.data.t==='estudio:rol'){ADMIN=!!e.data.admin;$$('[data-a="publicar"]').forEach(b=>b.hidden=!ADMIN);renderCat()}
   if(e.data.t==='estudio:cargar'&&typeof e.data.proyecto==='string')try{while(!listo)await new Promise(r=>setTimeout(r,50));await abrirArchivo(new File([e.data.proyecto],'prenda.json'))}catch(x){console.error(x);toast('No se pudo abrir el diseño de esa prenda')}});

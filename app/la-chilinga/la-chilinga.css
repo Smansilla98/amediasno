@@ -35,6 +35,8 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-lienzo { position: absolute; inset: 0; }
 .chi-lienzo canvas { display: block; width: 100%; height: 100%; cursor: grab; transition: opacity 0.35s; }
 .chi-lienzo canvas:active { cursor: grabbing; }
+.chi-escenario-sello { position: relative; width: min(31vw, 510px); height: auto; }
+.chi-vacio { font-size: 1.25rem; font-weight: 500; max-width: 46ch; margin-top: 1rem; }
 .chi-escenario-foto { position: absolute; max-height: 82%; mix-blend-mode: multiply; }
 .chi-portada-texto { grid-column: 1; align-self: center; position: relative; }
 .chi-portada-texto h1 { font-size: clamp(2.4rem, 4.8vw, 5.25rem); line-height: 0.92; letter-spacing: -0.035em; }
@@ -206,6 +208,7 @@ html:has(.chi) { scroll-behavior: smooth; }
   .chi-portada-texto p { margin: 0.9rem 0 1.1rem; }
   .chi-escenario { grid-column: 1; grid-row: 2; height: min(104vw, 58dvh); }
   .chi-ronda { width: min(100vw, 56dvh); margin: calc(min(100vw, 56dvh) / -2) 0 0 calc(min(100vw, 56dvh) / -2); }
+  .chi-escenario-sello { width: min(68vw, 38dvh); }
   .chi-portada-prenda { grid-row: 3; justify-content: space-between; }
   .chi-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 0.75rem; }
   .chi-taller, .chi-precios, .chi-estudio { grid-template-columns: minmax(0, 1fr); }

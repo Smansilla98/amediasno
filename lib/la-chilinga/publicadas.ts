@@ -25,9 +25,10 @@ function disenoDe({ slug, version, design }: Fila): Diseno | null {
   return disenoDelEstudio(design as DelEstudio, design.modelo, ruta)
 }
 
+/** Las del código arrancan ocultas: se ven recién cuando se muestran desde el panel. */
 const deCodigo = (p: Producto): Ficha => {
   const linea = LINEAS.find((l) => l.slug === p.slug)
-  return { ...p, precio: linea?.precio, nota: linea?.nota, tabla: TABLA_DE[p.prenda], grupo: grupoDe(p), visible: true }
+  return { ...p, precio: linea?.precio, nota: linea?.nota, tabla: TABLA_DE[p.prenda], grupo: grupoDe(p), visible: false }
 }
 /** Una prenda con lo que se cambió en el panel encima de lo que trae. */
 function conCambios(p: Ficha, f: Fila): Ficha {
@@ -42,7 +43,7 @@ function deFila(f: Fila): Ficha | null {
   return conCambios({ slug: f.slug, version: f.version, tipo: f.design.tipo, prenda: diseno.prenda, epoca: '', nombre: f.slug, descripcion: '', tela: '', tecnica: '', variantes: [{ nombre: 'Original', diseno }], visible: true }, f)
 }
 
-/** Todas las prendas, en el orden del panel. Si la base no responde, la página pública muestra igual las del código. */
+/** Todas las prendas, en el orden del panel. Si la base no responde, quedan las del código, que sin su fila están ocultas. */
 export async function leerFichas(): Promise<Ficha[]> {
   await connection()
   let filas: Fila[] = []

@@ -26,7 +26,7 @@ export function EditarPrenda({ slug, campos: iniciales, delEstudio, fotos }: { s
   }
   const guardar = (e: FormEvent) => { e.preventDefault(); void hacer(() => guardarFicha(slug, campos), () => { setGuardados(campos); setAviso({ texto: 'Cambios guardados.' }); router.refresh() }) }
   function borrar() {
-    if (!window.confirm(delEstudio ? `¿Borrar «${guardados.nombre}»? Se borran también sus fotos y su diseño, y no se puede deshacer. Si sólo querés sacarla de la página, ocultala.` : `¿Volver «${guardados.nombre}» a como venía? Se pierden los cambios de nombre, precio, textos y orden.`)) return
+    if (!window.confirm(delEstudio ? `¿Borrar «${guardados.nombre}»? Se borran también sus fotos y su diseño, y no se puede deshacer. Si sólo querés sacarla de la página, ocultala.` : `¿Volver «${guardados.nombre}» a como venía? Se pierden los cambios de nombre, precio, textos y orden, y queda oculta.`)) return
     void hacer(() => borrarFicha(slug), () => { if (delEstudio) router.push('/la-chilinga/editar'); else window.location.reload() })
   }
 

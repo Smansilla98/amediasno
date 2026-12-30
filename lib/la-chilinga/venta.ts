@@ -17,8 +17,8 @@ export const TALLES = {
 } satisfies Record<string, Tabla>
 export type ClaveTabla = keyof typeof TALLES
 
-export type Linea = { nombre: string; precio?: number; nota?: string; tabla?: keyof typeof TALLES; slug?: string }
-/** Lo que se vende hoy. Sin `precio`, se consulta. */
+export type Linea = { nombre: string; precio?: number; nota?: string; tabla?: keyof typeof TALLES; slug: string }
+/** Precio y nombre en la lista de las prendas del código. Salen sólo si la prenda está a la vista; el panel puede cambiarlos. */
 export const LINEAS: Linea[] = [
   { nombre: 'Camiseta', precio: 30000, tabla: 'camiseta', slug: 'camiseta-zigzag' },
   { nombre: 'Top', precio: 25000, tabla: 'top', slug: 'top-zigzag' },
@@ -26,9 +26,6 @@ export const LINEAS: Linea[] = [
   { nombre: 'Buzo de algodón', precio: 60000, nota: 'En preventa', slug: 'canguro-tambores' },
   { nombre: 'Pantalón', precio: 60000, tabla: 'numerico', slug: 'pantalon-tacos' },
   { nombre: 'Short largo', precio: 50000, slug: 'short-curvas' },
-  { nombre: 'Short corto', precio: 45000 },
-  { nombre: 'Calza', precio: 26000, tabla: 'numerico' },
-  { nombre: 'Biker', precio: 24000, tabla: 'numerico' },
 ]
 
 /** Tabla de cada prenda del 3D. El buzo y el short todavía no tienen. */

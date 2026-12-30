@@ -156,7 +156,8 @@ producto activo del panel (`lib/la-chilinga/cruce.ts`), y deja corregir la lista
   se publican por `app/la-chilinga/publicar/route.ts` y se editan en `app/actions/showcase.ts`.
 - **Del 2D al 3D:** `estudio/modelo.js` elige el molde cosido que corresponde al corte y le pasa lo impreso en cm
   (`moldeDe`). Si el corte no tiene molde, `lib/la-chilinga/volumen.ts` infla la silueta del dibujo.
-- El precio de la lista que no tiene prenda (short corto, calza, biker) sigue en `lib/la-chilinga/venta.ts`.
+- **Todo arranca oculto**, también lo que viene en el código: una prenda se ve, con su precio, recién cuando se muestra desde
+  el panel. El grupo «Hechas por A Medias No» del estudio aparece sólo con la sesión iniciada.
 
 `/la-chilinga/estudio` arma prendas desde cero, en 2D: calce, cuello, mangas, cierre, capucha, bolsillos, tela, colores y
 gráficos, con bloques (sedes) y variantes, hoja de contacto, plano en cm, ficha y prompt para Gemini.

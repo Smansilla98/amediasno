@@ -41,7 +41,7 @@ export function PanelPrendas({ prendas }: { prendas: Fila[] }) {
     <>
       <div className="chi-acciones-lista">
         <button type="button" className="chi-boton-claro" disabled={ocultas.length === lista.length} onClick={() => setRevisando(true)}>Ocultar las que no están a la venta</button>
-        {ocultas.length > 0 && <button type="button" className="chi-boton-claro" onClick={() => alternarVarias(ocultas.map((p) => p.slug), true)}>{ocultas.length === 1 ? 'Mostrar la oculta' : `Mostrar las ${ocultas.length} ocultas`}</button>}
+        {ocultas.length > 0 && <button type="button" className="chi-boton-claro" onClick={() => { if (ocultas.length === 1 || window.confirm(`¿Mostrar las ${ocultas.length} prendas ocultas? Las va a ver cualquiera que entre a la página.`)) alternarVarias(ocultas.map((p) => p.slug), true) }}>{ocultas.length === 1 ? 'Mostrar la oculta' : `Mostrar las ${ocultas.length} ocultas`}</button>}
       </div>
       {revisando && <SoloALaVenta prendas={lista.filter((p) => p.visible)} alOcultar={(slugs) => alternarVarias(slugs, false)} alCerrar={() => setRevisando(false)} />}
       <ul className="chi-filas">

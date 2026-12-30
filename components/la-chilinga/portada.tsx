@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
 import { Ronda } from '@/components/la-chilinga/ronda'
 import type { Escena } from '@/lib/la-chilinga/escena'
+import { BAJADA, TITULO } from '@/lib/la-chilinga/textos'
 import type { Diseno } from '@/lib/la-chilinga/tipos'
 
 export type EnPortada = { slug: string; nombre: string; foto: string; diseno: Diseno; fondo: string }
@@ -48,8 +49,8 @@ export function Portada({ prendas }: { prendas: EnPortada[] }) {
         <div className="chi-lienzo"><canvas ref={canvas} role="img" aria-label={`${nombre} en 3D. Arrastrá para girarla.`} style={{ opacity: estado === 'lista' ? 1 : 0 }} /></div>
       </div>
       <div className="chi-portada-texto">
-        <h1>A medias no, somos todos</h1>
-        <p>Mirá el catálogo en 3D, customizá prendas, ¡sumate a imaginar!</p>
+        <h1>{TITULO}</h1>
+        <p>{BAJADA}</p>
         <a href="#coleccion" className="chi-boton">Ver la colección</a>
       </div>
       <div className="chi-portada-prenda">

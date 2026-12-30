@@ -106,9 +106,17 @@ where not exists (select 1 from supplier_batches sb where sb.batch_id = bo.batch
 -- sobre una prenda que viene en el código (lo que está en null se hereda).
 create table if not exists showcase_items (
   slug text primary key, user_id text not null, name text, description text, price integer, price_note text,
-  size_table text, group_name text, fabric text, technique text, made boolean, visible boolean not null default true,
+  size_table text, group_name text, fabric text, technique text, made boolean, visible boolean not null default false,
   position integer, design jsonb, version text not null default '1',
   created_at timestamp not null default now(), updated_at timestamp not null default now());
+-- La colección pasó a arrancar oculta: se publica de a una desde el panel. Corre una sola vez, mientras el valor por
+-- defecto siga siendo el viejo; después respeta lo que se haya publicado.
+do $$ begin
+  if (select column_default from information_schema.columns where table_schema = current_schema() and table_name = 'showcase_items' and column_name = 'visible') = 'true' then
+    update showcase_items set visible = false;
+    alter table showcase_items alter column visible set default false;
+  end if;
+end $$;
 -- Fotos, estampas y proyecto de cada prenda publicada. En la base porque el disco de Railway se borra en cada deploy.
 create table if not exists showcase_files (
   slug text not null references showcase_items (slug) on delete cascade, name text not null,

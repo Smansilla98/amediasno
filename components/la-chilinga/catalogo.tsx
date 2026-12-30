@@ -17,10 +17,11 @@ export function Catalogo({ prendas }: { prendas: EnCatalogo[] }) {
     <section id="coleccion" className="chi-catalogo" aria-labelledby="titulo-coleccion">
       <div className="chi-catalogo-cabeza">
         <h2 id="titulo-coleccion">Colección</h2>
-        <div role="group" aria-label="Filtrar por tipo de prenda">
+        {prendas.length > 0 && <div role="group" aria-label="Filtrar por tipo de prenda">
           {filtros.map((nombre) => <button key={nombre ?? 'todo'} type="button" aria-pressed={grupo === nombre} onClick={() => setGrupo(nombre)}>{nombre ?? 'Todo'}</button>)}
-        </div>
+        </div>}
       </div>
+      {!prendas.length && <p className="chi-vacio">Estamos preparando la colección. Muy pronto vas a ver acá las primeras prendas.</p>}
       <ul className="chi-grilla">
         {visibles.map((p) => (
           <li key={p.slug}>
