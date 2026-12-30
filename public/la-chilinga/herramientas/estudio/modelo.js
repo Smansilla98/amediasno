@@ -33,11 +33,11 @@ const PARTE3D={cuerpo:'cuerpo',mangas:'mangas',cuello:'cuello',puños:'ribete',r
 const GRUPO3D={tops:'Camisetas',outer:'Camperas',knit:'Buzos',bottoms:'Shorts y pantalones'},FINO={scarf:.2,apron:.14,tote:.45,gloves:.5,cap:1.5,bucket:1.6,beanie:1.35,duffel:1.4,backpack:1.2};
 
 /* Todo en centímetros: x desde el eje, y desde el hombro (o la cintura) hacia abajo. */
-async function armar3D(){const it=ITEMS[ST.item],h=GEOM.h,img={},cm=v=>Math.round(v*100)/100,st=ST,bl=BL;await arrugas(st.mat,h,st.bri).lista.catch(()=>{});
+async function armar3D(){const it=ITEMS[ST.item],img={},cm=v=>Math.round(v*100)/100,st=ST,bl=BL;
   const pedidos=[],r=con(st,bl,()=>{const g=GEOM,e=g.ppc,base=g.ny||g.Y0||0,pl=(x,y,w,a)=>({x:cm((x-MED)/e),y:cm((y-base)/e),w:cm(w/e),h:cm(a/e)}),zs=zonas(),main=g.F.parts.find(q=>q.main),color=zone(main?main.z:zs[0]).c;
-    const x0=g.rx-10,w=VW-2*x0,y0=g.y0,a=g.h-y0;for(const[s,n]of[['F','frente'],['B','espalda']])pedidos.push(['dib-'+n,abrirSVG(x0,y0,w,a,1400,viewSVG(s,0,{vista:'foto',suelto:1,ex:1}))]);
-    const o={tipo:it.n,grupo:GRUPO3D[it.cat]||(it.g==='bottom'?'Shorts y pantalones':it.g==='top'?'Camisetas':'Más prendas'),tela:MATS[ST.mat].n+', '+MATS[ST.mat].g,tecnica:[...new Set(visibles().map(L=>(TECNICAS.find(t=>t[0]===L.tec)||[])[1]).filter(Boolean))].join(' y ')||'Sin estampa',tabla:{camisetas:'camiseta',camperas:'campera',croptop:'top',numerico:'numerico'}[ST.tab]||'',color,
-      dibujo:{...pl(x0,y0,w,a),abre:(g.abre||[]).map(b=>b.map(([x,y])=>[cm(x/e),cm((y-base)/e)])),grosor:FINO[ST.p.type]||1,brillo:Math.min(1,MATS[ST.mat].sh*ST.bri),interior:interiorColor(g.F)},molde:null};
+    const x0=g.rx-10,w=VW-2*x0,y0=g.y0,a=g.h-y0;for(const[s,n]of[['F','frente'],['B','espalda']])pedidos.push(['dib-'+n,abrirSVG(x0,y0,w,a,1400,viewSVG(s,0,{vista:'foto',suelto:1,liso:1,ex:1}))]);
+    const o={tipo:it.n,grupo:GRUPO3D[it.cat]||(it.g==='bottom'?'Shorts y pantalones':it.g==='top'?'Camisetas':'Más prendas'),tela:MATS[ST.mat].n+', '+MATS[ST.mat].g,tecnica:[...new Set(visibles().map(L=>(TECNICAS.find(t=>t[0]===L.tec)||[])[1]).filter(Boolean))].join(' y ')||'Sin estampa',material:{id:ST.mat,textura:ST.tex,brillo:ST.bri,arrugas:ST.arr},tabla:{camisetas:'camiseta',camperas:'campera',croptop:'top',numerico:'numerico'}[ST.tab]||'',color,
+      dibujo:{...pl(x0,y0,w,a),abre:(g.abre||[]).map(b=>b.map(([x,y])=>[cm(x/e),cm((y-base)/e)])),grosor:FINO[ST.p.type]||1,brillo:Math.min(1,MATS[ST.mat].sh*ST.bri),interior:interiorColor(g.F),liso:true},molde:null};
     const m=moldeDe();if(m){const top=it.g==='top',col={};for(const z of zs)if(PARTE3D[z]&&!col[PARTE3D[z]])col[PARTE3D[z]]=zone(z).c;if(col.bolsillo===col.cuerpo)delete col.bolsillo;
       const W=(top?Math.max(g.W,g.hx):g.Ox)+34,y=base-24,al=(top?g.H:g.hy)-y+30;for(const[s,n]of[['F','frente'],['B','espalda']])pedidos.push(['est-cuerpo-'+n,abrirSVG(MED-W,y,2*W,al,1500,impresoSVG(s,'cuerpo'))]);
       const M={prenda:m,colores:col,ancho:cm((top?g.W:g.Ox)/e),largo:cm(((top?g.H:g.hy)-base)/e),cuerpo:pl(MED-W,y,2*W,al)};

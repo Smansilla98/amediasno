@@ -156,6 +156,11 @@ producto activo del panel (`lib/la-chilinga/cruce.ts`), y deja corregir la lista
   se publican por `app/la-chilinga/publicar/route.ts` y se editan en `app/actions/showcase.ts`.
 - **Del 2D al 3D:** `estudio/modelo.js` elige el molde cosido que corresponde al corte y le pasa lo impreso en cm
   (`moldeDe`). Si el corte no tiene molde, `lib/la-chilinga/volumen.ts` infla la silueta del dibujo.
+- **Telas del 3D:** `lib/la-chilinga/telas.ts` es el registro (trama, rugosidad, pelusa, brillo, arrugas, costuras); para
+  sumar una tela alcanza con una línea ahí, con el mismo nombre que en `estudio/materiales.js`. `tejidos.ts` genera los
+  mapas por código y arma el material. La tela viaja en `Diseno.tela`; si falta, se usa la habitual de la prenda.
+- **Miniatura al compartir:** `lib/la-chilinga/compartir.ts`. La general es `public/la-chilinga/compartir.jpg` (1200 × 630);
+  cada prenda visible usa su propia foto.
 - **Todo arranca oculto**, también lo que viene en el código: una prenda se ve, con su precio, recién cuando se muestra desde
   el panel. El grupo «Hechas por A Medias No» del estudio aparece sólo con la sesión iniciada.
 

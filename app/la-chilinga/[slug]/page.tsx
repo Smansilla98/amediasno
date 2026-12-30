@@ -4,6 +4,8 @@ import { notFound } from 'next/navigation'
 import { cache } from 'react'
 import { Estudio } from '@/components/la-chilinga/estudio'
 import { PrendaDibujada } from '@/components/la-chilinga/prenda-dibujada'
+import { fotoDe } from '@/lib/la-chilinga/coleccion'
+import { tarjeta } from '@/lib/la-chilinga/compartir'
 import { leerContacto, leerInteres } from '@/lib/la-chilinga/contactos'
 import { esAdmin, leerFichas } from '@/lib/la-chilinga/publicadas'
 import { TALLER } from '@/lib/la-chilinga/taller'
@@ -19,7 +21,7 @@ const buscar = cache(async (slug: string) => {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const datos = await buscar((await params).slug)
-  return datos ? { title: datos.ficha.nombre, description: datos.ficha.descripcion || undefined } : {}
+  return datos ? { title: datos.ficha.nombre, description: datos.ficha.descripcion || undefined, ...tarjeta({ url: fotoDe(datos.ficha, 'tres'), width: 800, height: 920, alt: datos.ficha.nombre }) } : {}
 }
 
 export default async function Page({ params, searchParams }: Props) {

@@ -134,7 +134,7 @@ function viewSVG(side,ox,o){const g=GEOM,v=g[side],foto=o.vista==='foto',m=MATS[
   s+=`<g id="gv${side}"${foto&&!o.suelto?' filter="url(#drop)"':''}><g${T}${foto&&m.op<1?` opacity="${m.op}"`:''}>`;
   const ic=interiorColor(v);
   for(const q of v.parts){if(o.suelto&&q.derived)continue;const z=q.derived?null:zone(q.z),pat=z&&z.pat?`<path d="${q.d}" fill="url(#pt-${zkey(q.z)})" pointer-events="none"/>`:'';
-    s+=`<g data-z="${q.derived?'':esc(q.z)}"${foto&&!q.hw?' filter="url(#inset)"':''}><path d="${q.d}" fill="${z?z.c:ic}"${foto?q.main||!z?'':` stroke="${lum(z.c)<.25?'rgba(255,255,255,.16)':'rgba(0,0,0,.16)'}" stroke-width="1"`:' stroke="#1d1d1d" stroke-width="1.4"'}/>${pat}${q.hw&&foto?`<path d="${q.d}" fill="url(#hwShine)" pointer-events="none"/>`:''}</g>`}
+    s+=`<g data-z="${q.derived?'':esc(q.z)}"${foto&&!q.hw&&!o.liso?' filter="url(#inset)"':''}><path d="${q.d}" fill="${z?z.c:ic}"${foto?q.main||!z?'':` stroke="${lum(z.c)<.25?'rgba(255,255,255,.16)':'rgba(0,0,0,.16)'}" stroke-width="1"`:' stroke="#1d1d1d" stroke-width="1.4"'}/>${pat}${q.hw&&foto?`<path d="${q.d}" fill="url(#hwShine)" pointer-events="none"/>`:''}</g>`}
   for(const d of v.det){const tr=(c,w,x='')=>`<path d="${d.d}" fill="none" stroke="${c}" stroke-width="${w}"${x}/>`;
     if(foto&&m.gasta&&(d.k==='seam'||d.k==='stitch'))s+=tr('#fff',9,' stroke-opacity=".2" filter="url(#soft)"');
     if(d.k==='seam')s+=tr(foto?'rgba(0,0,0,.28)':'#1d1d1d',1.2);
@@ -147,7 +147,9 @@ function viewSVG(side,ox,o){const g=GEOM,v=g[side],foto=o.vista==='foto',m=MATS[
   for(const L of ST.layers){if(L.hide||(L.type==='tile'?L.side!=='A'&&L.side!==side:L.side!==side))continue;
     const cl=L.zona?` mask="url(#mz${side}-${zkey(L.zona)})"`:L.clip===false?'':` mask="url(#ms${side})"`,mix=L.bl&&L.bl!=='normal'?`mix-blend-mode:${L.bl};`:'';
     s+=`<g${cl} style="${mix}opacity:${L.op??1}">${L.type==='tile'?tramaSVG(L,side,H,o.ex):layerSVG(L,o.ex)}</g>`}
-  if(foto){const t=ST.tex,a=arrugas(ST.mat,H,ST.bri),full=`x="${-SOB}" width="${VW+2*SOB}" height="${H}"`;
+  /* `liso`: para el 3D, que pone su propio tejido, sombras y arrugas. Sólo queda el matelaseado, que es de la prenda. */
+  if(foto&&o.liso&&v.quiltY)s+=`<g clip-path="url(#clip${side})"><rect y="${v.quiltY[0]}" x="${-SOB}" width="${VW+2*SOB}" height="${H}" fill="url(#quilt)"/></g>`;
+  if(foto&&!o.liso){const t=ST.tex,a=arrugas(ST.mat,H,ST.bri),full=`x="${-SOB}" width="${VW+2*SOB}" height="${H}"`;
     s+=`<g clip-path="url(#clip${side})" pointer-events="none"><rect ${full} fill="url(#tex)" opacity="${Math.min(1,t)}"/>`;
     if(t>1)s+=`<rect ${full} fill="url(#tex)" opacity="${(t-1).toFixed(2)}"/>`;
     if(a.ok&&ST.arr>0)s+=`<image href="${a.ok[side==='F'?0:1]}" width="${VW+2*SOB}" height="${altoArr(H)}" x="${-SOB}" opacity="${Math.min(1,m.wr.a*ST.arr).toFixed(2)}" preserveAspectRatio="none"/>`;

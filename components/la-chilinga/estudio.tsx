@@ -12,6 +12,7 @@ import type { Escena, Vista } from '@/lib/la-chilinga/escena'
 import { MOLDES } from '@/lib/la-chilinga/moldes'
 import { MARCA, colorDe, luminancia } from '@/lib/la-chilinga/pintar'
 import { aArchivo, deArchivo } from '@/lib/la-chilinga/proyecto'
+import { TELAS, TELAS_A_ELEGIR, telaDe } from '@/lib/la-chilinga/telas'
 import type { Taller } from '@/lib/la-chilinga/taller'
 import { PARTES, PRENDAS, type Arte, type Capa, type Cara, type Diseno, type Fuente, type Parte } from '@/lib/la-chilinga/tipos'
 
@@ -102,7 +103,7 @@ function Paleta({ valor, onChange, etiqueta }: { valor: string; onChange: (color
   )
 }
 
-type Pestana = 'colores' | 'dibujo' | 'logos' | 'descargar'
+type Pestana = 'colores' | 'tela' | 'dibujo' | 'logos' | 'descargar'
 
 /** `libre`: puede personalizar porque dejó sus datos o administra. `armado`: diseño de un interesado, para abrirlo. */
 export function Estudio({ producto, hermanas, taller, admin, libre, armado }: { producto: Producto; hermanas: Hermana[]; taller?: Taller; admin: boolean; libre: boolean; armado?: Diseno }) {
@@ -221,6 +222,7 @@ export function Estudio({ producto, hermanas, taller, admin, libre, armado }: { 
   }
 
   const partes = PARTES_DE[diseno.prenda]
+  const tela = telaDe(diseno), telaOriginal = telaDe(original).id
   const anchoMolde = Math.round(2 * (MOLDES[diseno.prenda].x1 - MOLDES[diseno.prenda].x0) * 10) / 10
   const pieza = diseno.arte.find((a) => a.id === elegida)
   const numeroPuesto = diseno.arte.find((a) => esNumero(a) && a.cara === 'espalda')
@@ -273,7 +275,7 @@ export function Estudio({ producto, hermanas, taller, admin, libre, armado }: { 
         <Pedido producto={producto} version={variante === null ? null : producto.variantes[variante].nombre} />
 
         <div className="chi-pestanas" role="tablist" aria-label="Editar">
-          {([['colores', 'Colores'], ['dibujo', 'Dibujo'], ['logos', 'Logos y número'], ['descargar', admin ? 'Descargar' : 'Detalles']] as [Pestana, string][]).map(([id, nombre]) => <button key={id} id={`pestana-${id}`} type="button" role="tab" aria-selected={pestana === id} aria-controls="chi-hoja" onClick={() => setPestana(id)}>{nombre}</button>)}
+          {([['colores', 'Colores'], ['tela', 'Tela'], ['dibujo', 'Dibujo'], ['logos', 'Logos y número'], ['descargar', admin ? 'Descargar' : 'Detalles']] as [Pestana, string][]).map(([id, nombre]) => <button key={id} id={`pestana-${id}`} type="button" role="tab" aria-selected={pestana === id} aria-controls="chi-hoja" onClick={() => setPestana(id)}>{nombre}</button>)}
         </div>
 
         <div id="chi-hoja" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="chi-hoja">
@@ -285,6 +287,14 @@ export function Estudio({ producto, hermanas, taller, admin, libre, armado }: { 
             <Paleta etiqueta={PARTES[parte]} valor={colorDe(diseno, parte)} onChange={(color) => pintarParte(parte, color)} />
             {original.prenda === diseno.prenda && diseno.colores[parte] !== original.colores[parte] && <button type="button" className="chi-enlace" onClick={() => { const colores = { ...diseno.colores, [parte]: original.colores[parte] }; if (!original.colores[parte]) delete colores[parte]; cambiar({ ...diseno, colores }) }}>Volver al color original de esta parte</button>}
             {parte === 'mangas' && diseno.capas.some((c) => c.tipo === 'rayas' || c.tipo === 'bandasManga') && <p className="chi-ayuda">El dibujo tapa el color de las mangas. Elegí otro en «Dibujo».</p>}
+          </>}
+
+          {pestana === 'tela' && <>
+            <div className="chi-dibujos" role="group" aria-label="Tela">
+              {(TELAS_A_ELEGIR.includes(telaOriginal) ? TELAS_A_ELEGIR : [telaOriginal, ...TELAS_A_ELEGIR]).map((id) => <button key={id} type="button" aria-pressed={tela.id === id} onClick={() => cambiar({ ...diseno, tela: { ...diseno.tela, id } })}>{TELAS[id].nombre}</button>)}
+            </div>
+            {TELAS[tela.id].detalle && <p className="chi-ayuda">{TELAS[tela.id].detalle}</p>}
+            <Deslizador nombre="Arrugas" unidad="%" min={0} max={200} paso={5} valor={Math.round(tela.arrugas * 100)} onChange={(v) => cambiar({ ...diseno, tela: { ...diseno.tela, id: tela.id, arrugas: v / 100 } }, 'arrugas')} />
           </>}
 
           {pestana === 'dibujo' && <>
@@ -352,7 +362,7 @@ export function Estudio({ producto, hermanas, taller, admin, libre, armado }: { 
               <button type="button" onClick={() => descargar('proyecto')}><strong>Proyecto</strong><span>Para seguir editando otro día</span></button>
             </div>
             <label className="chi-subir">Abrir un proyecto<input type="file" accept="application/json,.json" onChange={(e) => { void abrir(e.target.files?.[0]); e.target.value = '' }} /></label></>}
-            <dl className="chi-datos"><dt>Prenda</dt><dd>{PRENDAS[diseno.prenda]}</dd><dt>Tela sugerida</dt><dd>{producto.tela}</dd><dt>Técnica</dt><dd>{producto.tecnica}</dd></dl>
+            <dl className="chi-datos"><dt>Prenda</dt><dd>{PRENDAS[diseno.prenda]}</dd>{tela.id === telaOriginal ? <><dt>Tela sugerida</dt><dd>{producto.tela}</dd></> : <><dt>Tela elegida</dt><dd>{TELAS[tela.id].nombre}</dd></>}<dt>Técnica</dt><dd>{producto.tecnica}</dd></dl>
             {taller && <details className="chi-ficha"><summary>Cómo se hace</summary>
               <dl className="chi-datos">
                 {taller.hechura.map(([que, como]) => <Fragment key={que}><dt>{que}</dt><dd>{como}</dd></Fragment>)}

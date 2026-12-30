@@ -6,13 +6,16 @@ import { Escudo } from '@/components/la-chilinga/escudo'
 import { leerContacto } from '@/lib/la-chilinga/contactos'
 import { PALETA } from '@/lib/la-chilinga/paleta'
 import { esAdmin } from '@/lib/la-chilinga/publicadas'
+import { SITIO, tarjeta } from '@/lib/la-chilinga/compartir'
 import './la-chilinga.css'
 
 const archivo = localFont({ src: '../../public/la-chilinga/fuentes/archivo.woff2', weight: '400 800', variable: '--letra', declarations: [{ prop: 'font-stretch', value: '62% 125%' }], display: 'swap' })
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITIO),
   title: { default: 'La Chilinga por A Medias No', template: '%s · La Chilinga' },
   description: 'La colección de La Chilinga, Escuela Popular del Tambor, hecha por A Medias No, en 3D: mirala de todos lados, cambiale los colores y ponele tu nombre y tu número.',
+  ...tarjeta(),
 }
 export const viewport: Viewport = { themeColor: PALETA.celeste, colorScheme: 'light' }
 

@@ -1,3 +1,5 @@
+import type { TelaId } from './telas'
+
 /** Documento de diseño de una prenda de La Chilinga. Es JSON puro: se puede guardar, compartir y migrar. Medidas en cm. */
 
 export const PRENDAS = {
@@ -76,10 +78,15 @@ export type Panel = Marco & { frente?: string; espalda?: string }
 /** Lo impreso en el estudio 2D, por panel, para pintarlo sobre un molde cosido. `ancho` y `largo`: medidas del diseño. */
 export type Estampa = { ancho: number; largo: number; cuerpo?: Panel; mangas?: Panel & { eje: [Punto, Punto] } }
 /** Prenda sin molde cosido: el volumen se arma inflando su silueta. `abre`: bocas por donde la tela no se cierra. */
-export type Dibujo = Marco & { frente: string; espalda: string; abre: Punto[][]; grosor: number; brillo: number; interior: string }
+export type Dibujo = Marco & { frente: string; espalda: string; abre: Punto[][]; grosor: number; brillo: number; interior: string; /** El dibujo viene sin arrugas ni sombras pintadas: las pone el 3D. */ liso?: boolean }
+
+/** Tela del 3D (ver `telas.ts`). `arrugas`, `brillo` y `textura`: 1 es lo propio de esa tela, 0 nada, 2 el doble. */
+export type TelaElegida = { id: TelaId; arrugas?: number; brillo?: number; textura?: number }
 
 export type Diseno = {
   prenda: PrendaId
+  /** Si falta, la habitual de esa prenda. */
+  tela?: TelaElegida
   colores: { cuerpo: string } & Partial<Record<Parte, string>>
   capas: Capa[]
   trama?: Trama

@@ -1,4 +1,5 @@
-import { PRENDAS, type Arte, type Capa, type Dibujo, type Diseno, type Estampa, type Marco, type Panel, type Parte, type Punto } from './tipos'
+import { esTela } from './telas'
+import { PRENDAS, type Arte, type Capa, type Dibujo, type Diseno, type Estampa, type Marco, type Panel, type Parte, type Punto, type TelaElegida } from './tipos'
 import { PARTES } from './tipos'
 
 /** Archivo de proyecto: el documento de diseño con versión, para poder migrarlo más adelante. */
@@ -28,21 +29,25 @@ export function limpiarEstampa(valor: unknown, src: Fuente2D = deSitio): Estampa
 export function limpiarDibujo(valor: unknown, src: Fuente2D = deSitio): Dibujo | undefined {
   const v = objeto(valor), frente = src(v.frente), espalda = src(v.espalda)
   if (!frente || !espalda) return
-  return { ...marco(v), frente, espalda, abre: (Array.isArray(v.abre) ? v.abre : []).slice(0, 20).map((b) => (Array.isArray(b) ? b.slice(0, 20).map(punto) : [])).filter((b) => b.length > 2), grosor: numero(v.grosor, 0.05, 3, 1), brillo: numero(v.brillo, 0, 1, 0), interior: esHex(v.interior) ? v.interior : '#d9d6d0' }
+  return { ...marco(v), frente, espalda, abre: (Array.isArray(v.abre) ? v.abre : []).slice(0, 20).map((b) => (Array.isArray(b) ? b.slice(0, 20).map(punto) : [])).filter((b) => b.length > 2), grosor: numero(v.grosor, 0.05, 3, 1), brillo: numero(v.brillo, 0, 1, 0), interior: esHex(v.interior) ? v.interior : '#d9d6d0', ...(v.liso === true && { liso: true }) }
+}
+export function limpiarTela(valor: unknown): TelaElegida | undefined {
+  const v = objeto(valor)
+  return esTela(v.id) ? { id: v.id, arrugas: numero(v.arrugas, 0, 2, 1), brillo: numero(v.brillo, 0, 2, 1), textura: numero(v.textura, 0, 2, 1) } : undefined
 }
 export const limpiarColores = (valor: unknown) => Object.fromEntries(Object.entries(objeto(valor)).filter(([parte, color]) => Object.hasOwn(PARTES, parte) && esHex(color))) as Partial<Record<Parte, string>>
 
 /** Lo que llega del estudio 2D: medidas y nombres de imagen. Las direcciones de las imágenes las pone `src`. */
-export type DelEstudio = { color: string; dibujo: Record<string, unknown>; molde: Record<string, unknown> | null }
-export function conNombres({ color, dibujo, molde }: DelEstudio): DelEstudio {
+export type DelEstudio = { color: string; material?: unknown; dibujo: Record<string, unknown>; molde: Record<string, unknown> | null }
+export function conNombres({ color, material, dibujo, molde }: DelEstudio): DelEstudio {
   const caras = (pref: string) => ({ frente: `${pref}-frente`, espalda: `${pref}-espalda` })
-  return { color, dibujo: { ...objeto(dibujo), ...caras('dib') }, molde: molde && { ...molde, cuerpo: { ...objeto(molde.cuerpo), ...caras('est-cuerpo') }, ...(molde.mangas ? { mangas: { ...objeto(molde.mangas), ...caras('est-mangas') } } : {}) } }
+  return { color, material, dibujo: { ...objeto(dibujo), ...caras('dib') }, molde: molde && { ...molde, cuerpo: { ...objeto(molde.cuerpo), ...caras('est-cuerpo') }, ...(molde.mangas ? { mangas: { ...objeto(molde.mangas), ...caras('est-mangas') } } : {}) } }
 }
 export function disenoDelEstudio(d: DelEstudio, modelo: 'molde' | 'silueta', src: Fuente2D): Diseno | null {
-  const color = esHex(d.color) ? d.color : '#f3f3f1', molde = d.molde, prenda = molde?.prenda
-  if (molde && modelo === 'molde' && typeof prenda === 'string' && Object.hasOwn(PRENDAS, prenda)) return { prenda: prenda as Diseno['prenda'], colores: { cuerpo: color, ...limpiarColores(molde.colores) }, capas: [], arte: [], estampa: limpiarEstampa(molde, src) }
+  const color = esHex(d.color) ? d.color : '#f3f3f1', molde = d.molde, prenda = molde?.prenda, elegida = limpiarTela(d.material), tela = elegida && { tela: elegida }
+  if (molde && modelo === 'molde' && typeof prenda === 'string' && Object.hasOwn(PRENDAS, prenda)) return { prenda: prenda as Diseno['prenda'], ...tela, colores: { cuerpo: color, ...limpiarColores(molde.colores) }, capas: [], arte: [], estampa: limpiarEstampa(molde, src) }
   const dibujo = limpiarDibujo(d.dibujo, src)
-  return dibujo ? { prenda: 'camiseta', colores: { cuerpo: color }, capas: [], arte: [], dibujo } : null
+  return dibujo ? { prenda: 'camiseta', ...tela, colores: { cuerpo: color }, capas: [], arte: [], dibujo } : null
 }
 
 const CAPAS: Capa['tipo'][] = ['rayas', 'banda', 'diagonal', 'mitades', 'pecho', 'hombros', 'zigzag', 'cunas', 'bandasManga', 'cinta', 'ranglan', 'curvas', 'tacos']
@@ -82,11 +87,11 @@ export function deArchivo(texto: string): { nombre: string; diseno: Diseno } | n
     const d = datos?.diseno
     if (datos?.app !== APP || datos.version !== 1 || !Object.hasOwn(PRENDAS, d?.prenda) || !esHex(d?.colores?.cuerpo)) return null
     const colores = limpiarColores(d.colores) as Diseno['colores']
-    const estampa = limpiarEstampa(d.estampa)
+    const estampa = limpiarEstampa(d.estampa), tela = limpiarTela(d.tela)
     return {
       nombre: String(datos.nombre ?? 'Diseño').slice(0, 60),
       diseno: {
-        prenda: d.prenda, colores,
+        prenda: d.prenda, colores, ...(tela && { tela }),
         capas: (Array.isArray(d.capas) ? d.capas : []).slice(0, 20).map(capa).filter((c: Capa | null): c is Capa => !!c),
         arte: (Array.isArray(d.arte) ? d.arte : []).slice(0, 60).map(pieza).filter((a: Arte | null): a is Arte => !!a),
         ...(estampa && { estampa }),

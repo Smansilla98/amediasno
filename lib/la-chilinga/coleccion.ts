@@ -128,7 +128,7 @@ export const COLECCION: Producto[] = [
   {
     slug: 'rayos-92', nombre: 'Remera Rayos 92', prenda: 'camiseta', epoca: 'Principios de los 90', tela: 'Jersey de algodón peinado 24/1', tecnica: 'Serigrafía a tres tintas o DTF',
     descripcion: 'Tres zigzag, uno por color, bajan del hombro al ruedo como los rayos del sello. Las mangas quedan lisas para que el dibujo respire.',
-    variantes: ([[hueso, tinta], [tinta, hueso]] as const).map(([base, logo]) => variante(nombres[base], 'camiseta', { cuerpo: base }, [{ tipo: 'zigzag', colores: [verde, naranja, celeste], ancho: 10.5 }], [sello('tricolor', 11, 56.5, 7), logotipo('espalda', 0, 64, 13, logo)])),
+    variantes: ([[hueso, tinta], [tinta, hueso]] as const).map(([base, logo]) => variante(nombres[base], 'camiseta', { cuerpo: base }, [{ tipo: 'zigzag', colores: [verde, naranja, celeste], ancho: 10.5 }], [sello('tricolor', 11, 56.5, 7), logotipo('espalda', 0, 64, 13, logo)], { tela: { id: 'jersey' } })),
   },
   {
     slug: 'campera-pista-72', nombre: 'Campera Pista 72', prenda: 'campera', epoca: 'Años 70', tela: 'Tricot de poliéster cepillado, 260 g/m²', tecnica: 'Cinta bordada y serigrafía a una tinta',
@@ -138,7 +138,7 @@ export const COLECCION: Producto[] = [
   {
     slug: 'rompevientos-raices-91', nombre: 'Rompevientos Raíces 91', prenda: 'campera', epoca: '1990–91', tela: 'Nylon taslan con forro de red', tecnica: 'Paneles cosidos y serigrafía',
     descripcion: 'Los rayos del sello se vuelven canesú y un panel diagonal cruza el frente, con la asimetría típica de los 90.',
-    variantes: ([[celeste, verde, naranja], [naranja, celeste, verde]] as const).map(([base, canesu, panel]) => variante(nombres[base], 'campera', { cuerpo: base, cuello: canesu, ribete: canesu }, [{ tipo: 'diagonal', colores: [panel], ancho: 7, angulo: -22, y: 32, solo: 'frente', ribete: hueso }, { tipo: 'hombros', color: canesu, y: 56, rayos: true }], [sello(base === naranja ? 'tricolor' : 'anillo-naranja', 11, 47.5, 8), logotipo('espalda', 0, 46, 18, hueso), bajada('espalda', 0, 42.4, 1.05, hueso)])),
+    variantes: ([[celeste, verde, naranja], [naranja, celeste, verde]] as const).map(([base, canesu, panel]) => variante(nombres[base], 'campera', { cuerpo: base, cuello: canesu, ribete: canesu }, [{ tipo: 'diagonal', colores: [panel], ancho: 7, angulo: -22, y: 32, solo: 'frente', ribete: hueso }, { tipo: 'hombros', color: canesu, y: 56, rayos: true }], [sello(base === naranja ? 'tricolor' : 'anillo-naranja', 11, 47.5, 8), logotipo('espalda', 0, 46, 18, hueso), bajada('espalda', 0, 42.4, 1.05, hueso)], { tela: { id: 'nylon' } })),
   },
   {
     slug: 'impermeable-30', hecha: true, nombre: 'Campera 30 años', prenda: 'impermeable', epoca: 'Edición aniversario', tela: 'Nylon impermeable mate, acolchado liviano', tecnica: 'Paneles de color cosidos; espalda a una tinta',
@@ -158,7 +158,7 @@ export const COLECCION: Producto[] = [
   {
     slug: 'pantalon-pista-72', nombre: 'Pantalón Pista 72', prenda: 'pantalon', epoca: 'Años 70', tela: 'Tricot de poliéster cepillado, 260 g/m²', tecnica: 'Cinta bordada y serigrafía a una tinta',
     descripcion: 'La parte de abajo de la Campera Pista 72: la Banda de Raíces baja por el costado de cada pierna.',
-    variantes: ([[tinta, verde], [celeste, verde], [verde, celeste]] as const).map(([base, banda]) => variante(base === tinta ? 'Negro' : nombres[base], 'pantalon', { cuerpo: base, cuello: naranja }, [{ tipo: 'cinta', motivo: 'raices', color: banda, ancho: 4 }], [chilingo('frente', 11.5, 80, 4.6, hueso), logotipo('espalda', -11, 94, 10, hueso)])),
+    variantes: ([[tinta, verde], [celeste, verde], [verde, celeste]] as const).map(([base, banda]) => variante(base === tinta ? 'Negro' : nombres[base], 'pantalon', { cuerpo: base, cuello: naranja }, [{ tipo: 'cinta', motivo: 'raices', color: banda, ancho: 4 }], [chilingo('frente', 11.5, 80, 4.6, hueso), logotipo('espalda', -11, 94, 10, hueso)], { tela: { id: 'tricot' } })),
   },
   {
     slug: 'jogger-ronda', nombre: 'Jogger Ronda', prenda: 'pantalon', epoca: 'De los 90 a hoy', tela: FRISA, tecnica: 'Cinta tejida cosida',
@@ -168,7 +168,7 @@ export const COLECCION: Producto[] = [
   {
     slug: 'short-pista-72', nombre: 'Short Pista 72', prenda: 'short', epoca: 'Años 70', tela: 'Tricot de poliéster, 220 g/m²', tecnica: 'Cinta bordada y serigrafía a una tinta',
     descripcion: 'La versión de verano del conjunto de pista, con ribete en el ruedo y el chilingo chico en la pierna.',
-    variantes: ([[tinta, verde], [celeste, verde], [verde, celeste]] as const).map(([base, banda]) => variante(base === tinta ? 'Negro' : nombres[base], 'short', { cuerpo: base, cuello: naranja, ribete: naranja }, [{ tipo: 'cinta', motivo: 'raices', color: banda, ancho: 3.6 }], [chilingo('frente', 14, 13, 3.8, hueso), logotipo('espalda', -12, 40, 9, hueso)])),
+    variantes: ([[tinta, verde], [celeste, verde], [verde, celeste]] as const).map(([base, banda]) => variante(base === tinta ? 'Negro' : nombres[base], 'short', { cuerpo: base, cuello: naranja, ribete: naranja }, [{ tipo: 'cinta', motivo: 'raices', color: banda, ancho: 3.6 }], [chilingo('frente', 14, 13, 3.8, hueso), logotipo('espalda', -12, 40, 9, hueso)], { tela: { id: 'tricot' } })),
   },
   {
     slug: 'short-ronda', nombre: 'Short Ronda', prenda: 'short', epoca: 'Años 80 y 90', tela: DEPORTIVA, tecnica: 'Sublimación',

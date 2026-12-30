@@ -2,16 +2,15 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { ALTO_RELIEVE, colorDe, escalaDe, pintar, pintarRelieve, preparar, sectorDe } from './pintar'
+import { ALTO_RELIEVE, colorDe, escalaDe, pintar, pintarRelieve, pintarTinta, preparar, sectorDe } from './pintar'
 import type { Diseno, Molde, Parte, PrendaId } from './tipos'
 import { MOLDES } from './moldes'
+import { TELAS, telaDe, type TelaId } from './telas'
+import { mapasDe, materialDeTela, soltarMapas, vestir, type Mapas } from './tejidos'
 import { armarVolumen } from './volumen'
 
 export type Vista = 'frente' | 'espalda' | 'lateral' | 'tresCuartos'
 const ANGULOS: Record<Vista, number> = { frente: 0, tresCuartos: -0.62, lateral: Math.PI / 2, espalda: Math.PI }
-
-type Tela = 'punto' | 'frisa' | 'plano' | 'nylon'
-const TELA: Record<PrendaId, Tela> = { camiseta: 'punto', musculosa: 'punto', top: 'punto', short: 'plano', buzo: 'frisa', hoodie: 'frisa', pantalon: 'frisa', recto: 'frisa', campera: 'punto', impermeable: 'nylon' }
 
 // ---------- carga (una vez por página) ----------
 let cargador: GLTFLoader | undefined
@@ -40,52 +39,6 @@ function cargarModelo(prenda: PrendaId) {
     modelos.set(prenda, pedido)
   }
   return pedido
-}
-
-/** Relieve del tejido, generado: punto (malla en V), frisa (pelusa), plano (tafetán liso) o nylon (tafetán con cuadrícula). */
-function relieve(tela: Tela | 'rib') {
-  const n = 256, alturas = new Float32Array(n * n)
-  let semilla = 11
-  const azar = () => { semilla = (semilla * 16807) % 2147483647; return semilla / 2147483647 }
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const u = x / n, v = y / n, T = Math.PI * 2
-    let h = 0
-    if (tela === 'punto') h = Math.pow(Math.abs(Math.sin(T * 5 * u)), 0.6) * 0.7 + 0.45 * Math.sin(T * 10 * v + 2.4 * Math.abs(Math.sin(T * 5 * u)))
-    else if (tela === 'nylon') h = 0.16 * (Math.sin(T * 32 * u) + Math.sin(T * 32 * v)) + (x % 64 < 3 || y % 64 < 3 ? 0.3 : 0)
-    else if (tela === 'plano') h = 0.2 * (Math.sin(T * 40 * u) * Math.cos(T * 20 * v) + Math.sin(T * 40 * v))
-    else if (tela === 'rib') h = Math.pow(Math.abs(Math.sin(T * 4 * u)), 0.5) * 2.4 + 0.12 * Math.sin(T * 24 * v)
-    else h = 0.35 * Math.sin(T * 14 * u + 1.5 * Math.sin(T * 7 * v))
-    alturas[y * n + x] = h + (tela === 'frisa' ? 1.1 : 0.22) * azar()
-  }
-  const datos = new Uint8Array(n * n * 4)
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
-    const i = y * n + x, dx = alturas[y * n + ((x + 1) % n)] - alturas[y * n + ((x + n - 1) % n)], dy = alturas[((y + 1) % n) * n + x] - alturas[((y + n - 1) % n) * n + x]
-    const largo = Math.hypot(dx, dy, 1)
-    datos.set([128 - (dx / largo) * 127, 128 - (dy / largo) * 127, 128 + 127 / largo, 255], i * 4)
-  }
-  const textura = new THREE.DataTexture(datos, n, n)
-  textura.wrapS = textura.wrapT = THREE.RepeatWrapping
-  textura.generateMipmaps = true
-  textura.minFilter = THREE.LinearMipmapLinearFilter
-  textura.magFilter = THREE.LinearFilter
-  textura.needsUpdate = true
-  return textura
-}
-
-/** Suma el relieve de la confección al del tejido. three elige uno solo de los dos y además exagera el bump al alejarse. */
-function conRelieve(material: THREE.MeshPhysicalMaterial) {
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_maps>', /* glsl */ `#include <normal_fragment_maps>
-      #ifdef USE_BUMPMAP
-      {
-        float alto = texture2D(bumpMap, vBumpMapUv).x;
-        vec2 cambio = bumpScale * vec2(texture2D(bumpMap, vBumpMapUv + dFdx(vBumpMapUv)).x - alto, texture2D(bumpMap, vBumpMapUv + dFdy(vBumpMapUv)).x - alto);
-        vec3 sx = dFdx(-vViewPosition), sy = dFdy(-vViewPosition), r1 = cross(sy, normal), r2 = cross(normal, sx);
-        float det = dot(sx, r1) * faceDirection;
-        normal = normalize(abs(det) * normal - sign(det) * (cambio.x * r1 + cambio.y * r2));
-      }
-      #endif`)
-  }
 }
 
 /** Estudio de fotos: fondo claro, un softbox grande arriba a la izquierda, relleno a la derecha y piso que rebota. */
@@ -121,7 +74,10 @@ export class Escena {
   private lienzo = document.createElement('canvas')
   private textura: THREE.CanvasTexture
   private confeccion?: THREE.CanvasTexture
-  private relieves = new Map<string, THREE.DataTexture>()
+  private tinta = document.createElement('canvas')
+  private mascara: THREE.CanvasTexture
+  private mapas = new Map<TelaId, Mapas>()
+  private vestida = ''
   private materiales = new Map<string, THREE.MeshPhysicalMaterial>()
   private prenda?: PrendaId
   private diseno?: Diseno
@@ -165,6 +121,7 @@ export class Escena {
     const maximo = Math.min(4096, this.renderer.capabilities.maxTextureSize)
     this.resolucion = Math.min(opciones.resolucion ?? (window.matchMedia('(pointer: coarse)').matches ? 3072 : 4096), maximo)
     this.textura = this.nuevaTextura()
+    this.mascara = this.nuevaMascara()
 
     this.sombra = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: this.manchaSombra(), transparent: true, depthWrite: false, toneMapped: false }))
     this.sombra.rotation.x = -Math.PI / 2
@@ -193,6 +150,9 @@ export class Escena {
     return textura
   }
 
+  /** Dónde hay un logo estampado: ahí la tinta tapa el tejido. */
+  private nuevaMascara() { const t = new THREE.CanvasTexture(this.tinta); t.flipY = false; return t }
+
   private manchaSombra() {
     const lienzo = document.createElement('canvas')
     lienzo.width = lienzo.height = 256
@@ -203,17 +163,30 @@ export class Escena {
     return new THREE.CanvasTexture(lienzo)
   }
 
-  private relieve(tipo: Tela | 'rib') {
-    let textura = this.relieves.get(tipo)
-    if (!textura) this.relieves.set(tipo, (textura = relieve(tipo)))
-    return textura
+  private mapasDe(id: TelaId) {
+    let m = this.mapas.get(id)
+    if (!m) this.mapas.set(id, (m = mapasDe(TELAS[id], this.textura.anisotropy)))
+    return m
+  }
+
+  /** Cambia la tela de la prenda montada. */
+  private ponerTela(diseno: Diseno) {
+    const elegida = telaDe(diseno), clave = JSON.stringify(elegida), molde = MOLDES[diseno.prenda]
+    if (clave === this.vestida) return
+    this.vestida = clave
+    const mapas = this.mapasDe(elegida.id), rib = this.mapasDe('rib').normal
+    rib.repeat.set(1.6, 1)
+    for (const [nombre, material] of this.materiales) {
+      if (!material.userData.tela) continue
+      vestir(material, elegida, mapas, 2 * (molde.x1 - molde.x0), molde.y1 - molde.y0, { costura: ALTO_RELIEVE, rib: nombre === 'cuello' && diseno.prenda !== 'impermeable' ? rib : undefined })
+    }
   }
 
   /** Muestra un diseño. Si llega otro mientras carga, gana el último. Devuelve false si quedó viejo. */
   async mostrar(diseno: Diseno) {
     const turno = ++this.turno
     if (diseno.dibujo) {
-      const volumen = await armarVolumen(diseno.dibujo, this.renderer.capabilities.getMaxAnisotropy())
+      const volumen = await armarVolumen(diseno.dibujo, telaDe(diseno), this.mapasDe(telaDe(diseno).id), this.renderer.capabilities.getMaxAnisotropy())
       if (turno !== this.turno || !this.viva) { volumen.traverse(soltarVolumen); return false }
       this.diseno = diseno
       this.vaciar(); this.prenda = undefined
@@ -227,6 +200,9 @@ export class Escena {
     if (this.prenda !== diseno.prenda) this.montar(diseno.prenda, modelo)
     pintar(this.lienzo, MOLDES[diseno.prenda], diseno, this.resolucion)
     this.textura.needsUpdate = true
+    pintarTinta(this.tinta, MOLDES[diseno.prenda], diseno, this.resolucion / 2)
+    this.mascara.needsUpdate = true
+    this.ponerTela(diseno)
     this.tenir(diseno)
     // La prenda cosida es talle M: se estira hasta las medidas del diseño que lleva impreso.
     const [ex, ey] = diseno.estampa ? escalaDe(MOLDES[diseno.prenda], diseno.estampa) : [1, 1]
@@ -251,20 +227,17 @@ export class Escena {
     // Cada prenda tiene otra proporción de molde: la textura se vuelve a subir con el tamaño nuevo.
     this.textura.dispose()
     this.textura = this.nuevaTextura()
+    this.mascara.dispose()
+    this.mascara = this.nuevaMascara()
+    this.vestida = ''
 
-    const tela = TELA[prenda], molde: Molde = MOLDES[prenda]
+    const molde: Molde = MOLDES[prenda]
     const plano = document.createElement('canvas')
     pintarRelieve(plano, molde, prenda, this.resolucion)
     this.confeccion?.dispose()
     this.confeccion = new THREE.CanvasTexture(plano)
     this.confeccion.flipY = false
     this.confeccion.anisotropy = this.textura.anisotropy
-    const tejido = this.relieve(tela).clone()
-    const baldosa = tela === 'nylon' || tela === 'plano' ? 2.4 : tela === 'frisa' ? 2 : 1.25
-    tejido.repeat.set((2 * (molde.x1 - molde.x0)) / baldosa, (molde.y1 - molde.y0) / baldosa)
-    tejido.anisotropy = 4
-    const rib = this.relieve('rib').clone()
-    rib.repeat.set(1.6, 1)
 
     const copia = modelo.clone(true)
     copia.traverse((objeto) => {
@@ -274,17 +247,10 @@ export class Escena {
       let material = this.materiales.get(nombre)
       if (!material) {
         const conMapa = ['cuerpo', 'tapeta', 'bolsillo'].includes(nombre)
-        const acanalado = nombre === 'cuello' && prenda !== 'impermeable'
-        const duro = ['cierre', 'tirador'].includes(nombre)
-        material = new THREE.MeshPhysicalMaterial({
-          name: nombre, map: conMapa ? this.textura : null, vertexColors: malla.geometry.hasAttribute('color'),
-          normalMap: duro || nombre.startsWith('cordon') ? null : acanalado ? rib : tejido,
-          normalScale: new THREE.Vector2(1, 1).multiplyScalar(acanalado ? 0.55 : tela === 'nylon' || tela === 'plano' ? 0.16 : tela === 'frisa' ? 0.2 : 0.26),
-          roughness: duro ? 0.55 : tela === 'nylon' ? 0.5 : prenda === 'campera' ? 0.66 : 0.88,
-          sheen: duro ? 0 : tela === 'nylon' ? 0.15 : 0.35, sheenRoughness: 0.6, sheenColor: new THREE.Color(0.32, 0.32, 0.32),
-          side: nombre === 'interior' ? THREE.DoubleSide : THREE.FrontSide,
-        })
-        if (nombre === 'cuerpo') { material.bumpMap = this.confeccion ?? null; material.bumpScale = ALTO_RELIEVE; conRelieve(material) }
+        const comun = { name: nombre, vertexColors: malla.geometry.hasAttribute('color') }
+        // Cierres y cordones no son de la tela de la prenda.
+        if (['cierre', 'tirador', 'cinta'].includes(nombre) || nombre.startsWith('cordon')) material = new THREE.MeshPhysicalMaterial({ ...comun, roughness: nombre === 'cinta' || nombre.startsWith('cordon') ? 0.9 : 0.55 })
+        else material = materialDeTela({ ...comun, map: conMapa ? this.textura : null, tinta: conMapa ? this.mascara : undefined, bumpMap: nombre === 'cuerpo' ? this.confeccion : null, side: nombre === 'interior' ? THREE.DoubleSide : THREE.FrontSide })
         this.materiales.set(nombre, material)
       }
       malla.material = material
@@ -443,8 +409,9 @@ export class Escena {
     cancelAnimationFrame(this.cuadro)
     this.observador.disconnect()
     this.controles.dispose()
-    for (const material of this.materiales.values()) { material.normalMap?.dispose(); material.dispose() }
-    for (const textura of this.relieves.values()) textura.dispose()
+    for (const material of this.materiales.values()) { material.dispose() }
+    for (const m of this.mapas.values()) soltarMapas(m)
+    this.mascara.dispose()
     this.volumen?.traverse(soltarVolumen)
     this.textura.dispose()
     this.confeccion?.dispose()

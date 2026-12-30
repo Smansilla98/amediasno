@@ -137,7 +137,7 @@ html:has(.chi) { scroll-behavior: smooth; }
 :is(.chi-variantes, .chi-partes, .chi-dibujos) button[aria-pressed='true'] { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
 :is(.chi-variantes, .chi-partes) i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
 .chi-variantes .chi-deshacer { border-color: transparent; text-decoration: underline; text-underline-offset: 0.25em; margin-left: auto; padding-inline: 0; }
-.chi-pestanas { display: flex; justify-content: space-between; gap: 0.75rem; border-bottom: 1px solid var(--linea); overflow-x: auto; }
+.chi-pestanas { display: flex; justify-content: space-between; gap: 0.5rem; border-bottom: 1px solid var(--linea); overflow-x: auto; }
 .chi-pestanas button { white-space: nowrap; min-height: 48px; padding: 0.7rem 0; font-weight: 600; color: var(--suave); border-bottom: 3px solid transparent; }
 .chi-pestanas button:focus-visible { outline-offset: -3px; }
 .chi-pestanas button[aria-selected='true'] { color: var(--tinta); border-color: var(--naranja); }
@@ -224,6 +224,8 @@ html:has(.chi) { scroll-behavior: smooth; }
   .chi-pie p { flex-basis: 100%; }
   .chi-cabecera { flex-wrap: wrap; gap: 0 1rem; padding-block: 0.5rem 0; }
   .chi-cabecera nav { flex: 1 0 100%; justify-content: space-between; gap: 0.75rem; }
+  /* Quien administra tiene cinco enlaces. */
+  .chi-cabecera nav:has(:nth-child(5)) { flex-basis: 0; min-width: 100%; gap: 0.4rem; font-size: 0.88rem; overflow-x: auto; }
   .chi-firma img:first-child { width: 36px; height: 36px; }
   .chi-logo { height: 24px; }
   /* Los filtros pasan de costado: no empujan las prendas hacia abajo. */
@@ -236,7 +238,7 @@ html:has(.chi) { scroll-behavior: smooth; }
   .chi-otras { position: static; display: block; height: auto; padding: 1rem var(--margen) 1.25rem; }
   .chi-otras ul { margin-top: 0.5rem; }
   .chi-otras li { flex-basis: 190px; }
-  .chi-pestanas { position: sticky; top: 46dvh; z-index: 4; background: #fff; gap: 1.1rem; }
+  .chi-pestanas { position: sticky; top: 46dvh; z-index: 4; background: #fff; gap: 0.55rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:has(.chi) { scroll-behavior: auto; }

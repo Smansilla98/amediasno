@@ -5,7 +5,7 @@ import { showcaseFiles, showcaseItems } from '@/lib/db/schema'
 import { COLECCION } from '@/lib/la-chilinga/coleccion'
 import { datosDe } from '@/lib/la-chilinga/ficha'
 import { IMAGENES, esPrenda, type DisenoPublicado } from '@/lib/la-chilinga/publicadas'
-import { limpiarColores, limpiarDibujo, limpiarEstampa } from '@/lib/la-chilinga/proyecto'
+import { limpiarColores, limpiarDibujo, limpiarEstampa, limpiarTela } from '@/lib/la-chilinga/proyecto'
 import { getSessionUser, UserError } from '@/lib/session'
 
 const MAXIMO = 40_000_000
@@ -27,7 +27,7 @@ function limpiar(crudo: Record<string, unknown>, hay: (nombre: string) => boolea
   const m = crudo.molde as Record<string, unknown> | null
   const molde = m && esPrenda(m.prenda) ? { prenda: m.prenda, colores: limpiarColores(m.colores), ...limpiarEstampa(m, src('est-')) } : null
   const color = typeof crudo.color === 'string' && /^#[0-9a-f]{6}$/i.test(crudo.color) ? crudo.color : '#f3f3f1'
-  return { tipo: String(crudo.tipo ?? 'Prenda').slice(0, 60), color, modelo: molde && crudo.modelo === 'molde' ? 'molde' : 'silueta', dibujo, molde }
+  return { tipo: String(crudo.tipo ?? 'Prenda').slice(0, 60), color, modelo: molde && crudo.modelo === 'molde' ? 'molde' : 'silueta', material: limpiarTela(crudo.material), dibujo, molde }
 }
 
 export async function POST(request: Request) {

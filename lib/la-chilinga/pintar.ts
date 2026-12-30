@@ -481,6 +481,14 @@ export function pintar(lienzo: HTMLCanvasElement, molde: Molde, diseno: Diseno, 
   })
 }
 
+/** Los logos, números y textos, en blanco sobre negro: dice dónde hay tinta sobre la tela. La trama y las franjas van teñidas, sin espesor. */
+export function pintarTinta(lienzo: HTMLCanvasElement, molde: Molde, diseno: Diseno, ancho: number) {
+  porCara(lienzo, molde, ancho, (c, _, cara) => {
+    c.fillStyle = '#000'; c.fillRect(-100, -50, 200, 250)
+    for (const pieza of diseno.arte) if (pieza.cara === cara) dibujarArte(c, { ...pieza, color: '#ffffff' })
+  })
+}
+
 /** Alto en metros que representa el blanco del relieve; el gris medio es la tela lisa. */
 export const ALTO_RELIEVE = 0.0045
 

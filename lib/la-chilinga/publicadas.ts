@@ -10,7 +10,7 @@ import { PRENDAS, type Diseno, type PrendaId } from './tipos'
 import { LINEAS, TABLA_DE, TALLES, type ClaveTabla } from './venta'
 
 /** Lo que se guarda de una prenda del estudio. Las imágenes van por nombre: la dirección se arma al leer. */
-export type DisenoPublicado = { tipo: string; color: string; modelo: 'molde' | 'silueta'; dibujo: unknown; molde: ({ prenda: PrendaId; colores: unknown } & Record<string, unknown>) | null }
+export type DisenoPublicado = { tipo: string; color: string; modelo: 'molde' | 'silueta'; material?: unknown; dibujo: unknown; molde: ({ prenda: PrendaId; colores: unknown } & Record<string, unknown>) | null }
 export const IMAGENES = ['tres', 'frente', 'espalda', 'dib-frente', 'dib-espalda', 'est-cuerpo-frente', 'est-cuerpo-espalda', 'est-mangas-frente', 'est-mangas-espalda']
 export const esTabla = (v: unknown): v is ClaveTabla => typeof v === 'string' && Object.hasOwn(TALLES, v)
 export const esGrupo = (v: unknown): v is string => GRUPOS.some((g) => g.nombre === v)
