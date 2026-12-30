@@ -11,7 +11,6 @@ const archivo = localFont({ src: '../../public/la-chilinga/fuentes/archivo.woff2
 export const metadata: Metadata = {
   title: { default: 'La Chilinga por A Medias No', template: '%s · La Chilinga' },
   description: 'La colección de La Chilinga, Escuela Popular del Tambor, hecha por A Medias No, en 3D: mirala de todos lados, cambiale los colores y ponele tu nombre y tu número.',
-  icons: { icon: '/la-chilinga/marca/sello-tricolor.webp' },
 }
 export const viewport: Viewport = { themeColor: PALETA.celeste, colorScheme: 'light' }
 

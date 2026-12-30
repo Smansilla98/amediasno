@@ -48,8 +48,8 @@ export function Portada({ prendas }: { prendas: EnPortada[] }) {
         <div className="chi-lienzo"><canvas ref={canvas} role="img" aria-label={`${nombre} en 3D. Arrastrá para girarla.`} style={{ opacity: estado === 'lista' ? 1 : 0 }} /></div>
       </div>
       <div className="chi-portada-texto">
-        <h1>Ropa para salir a tocar</h1>
-        <p>La colección de la escuela en 3D. Girala, cambiale los colores y ponele tu número.</p>
+        <h1>A medias no, somos todos</h1>
+        <p>Mirá el catálogo en 3D, customizá prendas, ¡sumate a imaginar!</p>
         <a href="#coleccion" className="chi-boton">Ver la colección</a>
       </div>
       <div className="chi-portada-prenda">

@@ -29,7 +29,7 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-cabecera a:focus-visible { outline-color: var(--hueso); }
 
 /* ---------- portada: un campo de color y la ronda, que gira con la prenda ---------- */
-.chi-portada { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: 1fr auto; min-height: min(calc(100dvh - 68px), 880px); padding: var(--margen); column-gap: 2rem; transition: background-color 0.5s; }
+.chi-portada { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: 1fr auto; min-height: min(calc(100dvh - 68px), 880px); padding: var(--margen); gap: 1.25rem 2rem; transition: background-color 0.5s; }
 .chi-escenario { grid-column: 2; grid-row: 1 / 3; position: relative; display: grid; place-items: center; min-height: 0; }
 .chi-ronda { position: absolute; left: 50%; top: 50%; width: min(46vw, 760px); margin: calc(min(46vw, 760px) / -2) 0 0 calc(min(46vw, 760px) / -2); }
 .chi-lienzo { position: absolute; inset: 0; }
@@ -37,7 +37,7 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-lienzo canvas:active { cursor: grabbing; }
 .chi-escenario-foto { position: absolute; max-height: 82%; mix-blend-mode: multiply; }
 .chi-portada-texto { grid-column: 1; align-self: center; position: relative; }
-.chi-portada-texto h1 { font-size: clamp(2.6rem, 6.2vw, 5.75rem); line-height: 0.92; letter-spacing: -0.035em; }
+.chi-portada-texto h1 { font-size: clamp(2.4rem, 4.8vw, 5.25rem); line-height: 0.92; letter-spacing: -0.035em; }
 .chi-portada-texto p { margin: 1.5rem 0 2rem; max-width: 34ch; font-size: clamp(1.05rem, 1.5vw, 1.25rem); font-weight: 500; }
 .chi-boton, .chi-boton-claro { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; font-weight: 700; padding: 0.75rem 1.6rem; text-align: center; }
 .chi-boton { background: var(--tinta); color: var(--hueso); }

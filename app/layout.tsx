@@ -4,23 +4,7 @@ import './globals.css'
 export const metadata: Metadata = {
   title: 'A medias No · Ventas y stock',
   description: 'Sistema de pedidos, pagos, costos y márgenes para tu emprendimiento.',
-  icons: {
-    icon: [
-      {
-        url: '/icon-light-32x32.png',
-        media: '(prefers-color-scheme: light)',
-      },
-      {
-        url: '/icon-dark-32x32.png',
-        media: '(prefers-color-scheme: dark)',
-      },
-      {
-        url: '/icon.svg',
-        type: 'image/svg+xml',
-      },
-    ],
-    apple: '/apple-icon.png',
-  },
+  icons: { icon: '/amediasno-icono.png', apple: '/amediasno-icono-apple.png' },
 }
 
 export const viewport: Viewport = {
