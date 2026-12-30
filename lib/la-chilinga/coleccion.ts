@@ -141,9 +141,9 @@ export const COLECCION: Producto[] = [
     variantes: ([[celeste, verde, naranja], [naranja, celeste, verde]] as const).map(([base, canesu, panel]) => variante(nombres[base], 'campera', { cuerpo: base, cuello: canesu, ribete: canesu }, [{ tipo: 'diagonal', colores: [panel], ancho: 7, angulo: -22, y: 32, solo: 'frente', ribete: hueso }, { tipo: 'hombros', color: canesu, y: 56, rayos: true }], [sello(base === naranja ? 'tricolor' : 'anillo-naranja', 11, 47.5, 8), logotipo('espalda', 0, 46, 18, hueso), bajada('espalda', 0, 42.4, 1.05, hueso)], { tela: { id: 'nylon' } })),
   },
   {
-    slug: 'impermeable-30', hecha: true, nombre: 'Campera 30 años', prenda: 'impermeable', epoca: 'Edición aniversario', tela: 'Nylon impermeable mate, acolchado liviano', tecnica: 'Paneles de color cosidos; espalda a una tinta',
+    slug: 'impermeable-30', hecha: true, nombre: 'Campera 30 años', prenda: 'impermeable', epoca: 'Edición aniversario', tela: 'Tela liviana satinada, lisa', tecnica: 'Paneles de color cosidos; espalda a una tinta',
     descripcion: 'La campera de los 30 años de la escuela: cuñas de hombro azules, mangas en bloques y tapeta que cubre el cierre.',
-    variantes: [variante('Negra', 'impermeable', { cuerpo: '#1A1C21' }, [{ tipo: 'cunas', color: azul }, { tipo: 'bandasManga', colores: [azul, naranja, verde], desde: 14, hasta: 62, inclinacion: 22 }], [chilingo('frente', 11, 54, 6, '#F3F3F1'), logotipo('espalda', 0, 58, 24, '#F3F3F1'), bajada('espalda', 0, 53.4, 1.6, '#F3F3F1'), bajada('espalda', 7.2, 50.8, 1.6, '#F3F3F1', '30 AÑOS')])],
+    variantes: [variante('Negra', 'impermeable', { cuerpo: '#1A1C21' }, [{ tipo: 'cunas', color: azul }, { tipo: 'bandasManga', colores: [azul, naranja, verde], desde: 14, hasta: 62, inclinacion: 22 }], [chilingo('frente', 11, 54, 6, '#F3F3F1'), logotipo('espalda', 0, 58, 24, '#F3F3F1'), bajada('espalda', 0, 53.4, 1.6, '#F3F3F1'), bajada('espalda', 7.2, 50.8, 1.6, '#F3F3F1', '30 AÑOS')], { tela: { id: 'satinada' } })],
   },
   {
     slug: 'buzo-ronda-86', nombre: 'Buzo Ronda 86', prenda: 'buzo', epoca: 'Años 80', tela: FRISA, tecnica: 'Bloques cosidos y sello en DTF',

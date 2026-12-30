@@ -4,14 +4,14 @@
 
 Necesita la app corriendo, Bun (`npx bun@1`), Blender (en el PATH, o BLENDER=/ruta) y `pip install playwright pillow`
 (con `playwright install chromium`, o CHROMIUM=/ruta/al/navegador).
-Escribe public/la-chilinga/fotos/<slug>-{tres,frente,espalda}.webp y molde.webp.
+Escribe public/la-chilinga/fotos/<slug>-{tres,frente,espalda}.webp y molde.webp (o en SALIDA=/carpeta, para probar).
 """
 import base64, concurrent.futures, io, json, os, pathlib, subprocess, sys, tempfile
 from PIL import Image
 from playwright.sync_api import sync_playwright
 
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
-SALIDA = RAIZ/'public/la-chilinga/fotos'
+SALIDA = pathlib.Path(os.environ.get('SALIDA') or RAIZ/'public/la-chilinga/fotos')
 BASE = next((a for a in sys.argv[1:] if a.startswith('http')), 'http://localhost:3000')
 SLUGS = [a for a in sys.argv[1:] if not a.startswith('http')]
 FONDO, A_LA_VEZ = (247, 247, 247), 2
@@ -27,13 +27,14 @@ def pintar(carpeta):
         for slug in SLUGS:
             d = pagina.evaluate('s => pintarProducto(s)', slug)
             for que in ('color', 'relieve'): pathlib.Path(f'{carpeta}/{slug}-{que}.png').write_bytes(base64.b64decode(d.pop(que).split(',')[1]))
+            for que, m in d.pop('mapas').items():
+                r, g, b, a = Image.frombytes('RGBA', (m['lado'],)*2, base64.b64decode(m['datos'])).split()
+                if que != 'orm': g = g.point(lambda v: 255-v)  # en Blender la V del molde va para arriba
+                Image.merge('RGB', (r, g, b)).save(f'{carpeta}/{slug}-{que}.png')
+                if que == 'pano': a.save(f'{carpeta}/{slug}-hondo.png')
             pathlib.Path(f'{carpeta}/{slug}.json').write_text(json.dumps(d))
-        if 'camiseta-31' in SLUGS:  # el molde pintado sale del propio estudio
-            pagina = nav.new_page(viewport={'width': 1100, 'height': 700}); pagina.set_default_timeout(90000); pagina.goto(f'{BASE}/la-chilinga/camiseta-31')
-            pagina.wait_for_function("document.querySelector('.chi-visor canvas').style.opacity === '1'", timeout=90000)
-            pagina.get_by_role('tab', name='Descargar').click()
-            with pagina.expect_download(timeout=90000) as d: pagina.get_by_role('button', name='Molde pintado').click(timeout=90000, no_wait_after=True)
-            im = Image.open(io.BytesIO(pathlib.Path(d.value.path()).read_bytes())).convert('RGB'); im.thumbnail((1400, 760), Image.LANCZOS)
+        if 'camiseta-31' in SLUGS:  # el molde pintado, igual al que se descarga del estudio
+            im = Image.open(io.BytesIO(base64.b64decode(pagina.evaluate("moldePintado('camiseta-31')")))).convert('RGB'); im.thumbnail((1400, 760), Image.LANCZOS)
             hoja = Image.new('RGB', (1400, 760), (255, 255, 255)); hoja.paste(im, ((1400-im.width)//2, (760-im.height)//2)); hoja.save(SALIDA/'molde.webp', quality=86, method=6)
         nav.close()
 

@@ -2,7 +2,7 @@
 
     blender -b --python scripts/la-chilinga/foto.py -- <carpeta> <slug> [slug ...]
 
-En la carpeta espera <slug>.json, <slug>-color.png y <slug>-relieve.png; deja <slug>-{tres,frente,espalda}.png con fondo transparente.
+En la carpeta espera <slug>.json y <slug>-{color,relieve,normal,orm,pano,hondo}.png; deja <slug>-{tres,frente,espalda}.png con fondo transparente.
 """
 import bpy, json, math, pathlib, sys
 from mathutils import Vector
@@ -10,7 +10,6 @@ from mathutils import Vector
 RAIZ = pathlib.Path(__file__).resolve().parents[2]
 CARPETA, *SLUGS = sys.argv[sys.argv.index('--')+1:]
 VISTAS = {'tres': (-34, 6), 'frente': (0, 3), 'espalda': (180, 3)}  # giro y altura de la cámara, en grados
-FRISA, LISA = ('buzo', 'hoodie', 'pantalon', 'recto'), ('impermeable',)
 ALTO_RELIEVE = .0045  # igual que en lib/la-chilinga/pintar.ts
 
 def lineal(hexa):
@@ -23,9 +22,12 @@ def material(m, nombre, d, prenda, slug):
     sal, bs = N('ShaderNodeOutputMaterial'), N('ShaderNodeBsdfPrincipled'); L(bs.outputs[0], sal.inputs[0])
     duro = nombre in ('cierre', 'tirador'); partes = d['partes']
     con_mapa = nombre in ('cuerpo', 'tapeta') or nombre == 'bolsillo' and not partes['bolsillo']
-    bs.inputs['Roughness'].default_value = .5 if duro else .52 if prenda in LISA else .68 if prenda == 'campera' else .92
-    bs.inputs['Specular IOR Level'].default_value = .3 if duro else .32 if prenda in LISA else .18
-    if not duro and prenda not in LISA: bs.inputs['Sheen Weight'].default_value = .12; bs.inputs['Sheen Roughness'].default_value = .5
+    te = d['tela']; capa = te.get('capa') or (0, 0)
+    bs.inputs['Roughness'].default_value = .5 if duro else te['rugosidad']
+    bs.inputs['Specular IOR Level'].default_value = .3 if duro else te['reflejo']*.5
+    if not duro:
+        bs.inputs['Sheen Weight'].default_value = min(.1, te['pelusa'][0]*.3); bs.inputs['Sheen Roughness'].default_value = te['pelusa'][1]
+        bs.inputs['Coat Weight'].default_value, bs.inputs['Coat Roughness'].default_value = capa
     cuerpo = lineal(partes['cuerpo'])
     if con_mapa:
         t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(f'{CARPETA}/{slug}-color.png'); t.interpolation = 'Cubic'; L(t.outputs[0], bs.inputs['Base Color'])
@@ -33,17 +35,40 @@ def material(m, nombre, d, prenda, slug):
         clave = 'cordon' if nombre.startswith('cordon') else 'cierre' if nombre in ('cinta', 'cierre', 'tirador') else nombre
         bs.inputs['Base Color'].default_value = mezcla(cuerpo, lineal('#d9d6d0'), .12 if prenda in ('buzo', 'hoodie') else .4) if nombre == 'interior' else lineal(partes.get(clave) or partes['cuerpo'])
     if duro: return
-    # Grano de la tela: hebras horizontales en el punto, pelusa en la frisa, casi nada en el impermeable.
-    uv = N('ShaderNodeTexCoord'); mp = N('ShaderNodeMapping'); L(uv.outputs['Object'], mp.inputs[0])
-    mp.inputs['Scale'].default_value = (900, 900, 900) if prenda in FRISA else (260, 260, 1500)
-    ru = N('ShaderNodeTexNoise'); ru.inputs['Scale'].default_value = 1; ru.inputs['Detail'].default_value = 3; L(mp.outputs[0], ru.inputs['Vector'])
-    bu = N('ShaderNodeBump'); bu.inputs['Strength'].default_value = .12 if prenda in LISA else .4; bu.inputs['Distance'].default_value = .0005; L(ru.outputs[0], bu.inputs['Height']); L(bu.outputs[0], bs.inputs['Normal'])
-    if nombre == 'cuello' and prenda != 'impermeable':  # rib del cuello
-        u = N('ShaderNodeUVMap'); w = N('ShaderNodeTexWave'); w.bands_direction = 'X'; w.inputs['Scale'].default_value = 3.6; L(u.outputs[0], w.inputs['Vector'])
-        b2 = N('ShaderNodeBump'); b2.inputs['Strength'].default_value = .5; b2.inputs['Distance'].default_value = .0007; L(w.outputs[0], b2.inputs['Height']); L(b2.outputs[0], bu.inputs['Normal'])
+    if nombre == 'cinta' or nombre.startswith('cordon'): return
+    # La misma tela que el visor: los mapas y los números salen de lib/la-chilinga/telas.ts.
+    uv = N('ShaderNodeUVMap'); rib = nombre == 'cuello' and prenda != 'impermeable'
+    def mapa(que, cm):
+        x, y = d['ancho']/cm, d['alto']/cm; mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (x, y, 1); mp.inputs['Location'].default_value = (0, 1-y, 0); L(uv.outputs[0], mp.inputs[0])
+        t = N('ShaderNodeTexImage'); t.image = bpy.data.images.load(f'{CARPETA}/{slug}-{que}.png', check_existing=True); t.image.colorspace_settings.name = 'Non-Color'; L(mp.outputs[0], t.inputs[0]); return t.outputs[0]
+    def cuenta(op, a, *resto):  # opera sobre un número o un vector, según lo que entre
+        n = N('ShaderNodeVectorMath' if op in ('MULTIPLY_ADD', 'ADD') else 'ShaderNodeMath'); n.operation = op; L(a, n.inputs[0])
+        for i, v in enumerate(resto, 1):
+            if hasattr(v, 'is_linked'): L(v, n.inputs[i])
+            else: n.inputs[i].default_value = v
+        return n.outputs[0]
+    def recta(a, por, mas): n = N('ShaderNodeMath'); n.operation = 'MULTIPLY_ADD'; L(a, n.inputs[0]); n.inputs[1].default_value, n.inputs[2].default_value = por, mas; return n.outputs[0]
+    normal = None
+    if not rib:
+        k, w = te['relieve'], te['arrugas']
+        hebra = cuenta('MULTIPLY_ADD', mapa('normal', te['cm']), (2*k, 2*k, 2), (-k, -k, -1)); pano = cuenta('MULTIPLY_ADD', mapa('pano', 60), (2*w, 2*w, 0), (-w, -w, 0))
+        nm = N('ShaderNodeNormalMap'); L(cuenta('MULTIPLY_ADD', cuenta('ADD', hebra, pano), (.5,)*3, (.5,)*3), nm.inputs['Color']); normal = nm.outputs[0]
+        orm = N('ShaderNodeSeparateColor'); L(mapa('orm', te['cm']), orm.inputs[0])
+        r = cuenta('MULTIPLY', orm.outputs[1], te['rugosidad']*1.12); r.node.use_clamp = True; L(r, bs.inputs['Roughness'])
+        # Tono de la hebra, y menos luz en el fondo de cada arruga.
+        tono = recta(orm.outputs[2], te['grano'], 1-.55*te['grano']); h = .22*min(1, w*te['sombra']); tono = cuenta('MULTIPLY', tono, recta(mapa('hondo', 60), h, 1-h))
+        col = bs.inputs['Base Color']; base = col.links[0].from_socket if col.is_linked else None
+        mz = N('ShaderNodeMix'); mz.data_type = 'RGBA'; mz.blend_type = 'MULTIPLY'; mz.inputs[0].default_value = 1
+        if base: L(base, mz.inputs[6])
+        else: mz.inputs[6].default_value = col.default_value
+        gris = N('ShaderNodeCombineColor'); [L(tono, i) for i in gris.inputs]; L(gris.outputs[0], mz.inputs[7]); L(mz.outputs[2], col)
+    else:
+        w = N('ShaderNodeTexWave'); w.bands_direction = 'X'; w.inputs['Scale'].default_value = 3.6; L(uv.outputs[0], w.inputs['Vector'])
+        b2 = N('ShaderNodeBump'); b2.inputs['Strength'].default_value = .5; b2.inputs['Distance'].default_value = .0007; L(w.outputs[0], b2.inputs['Height']); normal = b2.outputs[0]
     if nombre == 'cuerpo':
         r = N('ShaderNodeTexImage'); r.image = bpy.data.images.load(f'{CARPETA}/{slug}-relieve.png'); r.image.colorspace_settings.name = 'Non-Color'; r.interpolation = 'Cubic'
-        b2 = N('ShaderNodeBump'); b2.inputs['Distance'].default_value = ALTO_RELIEVE; L(r.outputs[0], b2.inputs['Height']); L(b2.outputs[0], bu.inputs['Normal'])
+        b2 = N('ShaderNodeBump'); b2.inputs['Distance'].default_value = ALTO_RELIEVE*te['costura']; L(r.outputs[0], b2.inputs['Height']); L(normal, b2.inputs['Normal']); normal = b2.outputs[0]
+    L(normal, bs.inputs['Normal']); L(normal, bs.inputs['Coat Normal'])
 
 def luz(nombre, lugar, tam, watts):
     l = bpy.data.lights.new(nombre, 'AREA'); l.size = tam; l.energy = watts; o = bpy.data.objects.new(nombre, l); bpy.context.collection.objects.link(o)

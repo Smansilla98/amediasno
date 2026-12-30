@@ -55,6 +55,8 @@ const LISTA = {
   wool: def('Paño', 'frisa', 4, 0.6, 0.98, [0.7, 0.8], 'mullido', 0.5, { reflejo: 0.12, sombra: 1.3, grano: 0.22 }),
   canvas: def('Lona', 'lona', 2, 1, 0.94, [0.05, 0.8], 'duro', 0.6, { reflejo: 0.25, sombra: 1.2, costura: 1.6, grano: 0.3 }),
   tricot: def('Tricot de poliéster', 'raso', 1.4, 0.25, 0.58, [0.25, 0.4], 'suave', 0.6, { detalle: 'La de los conjuntos de pista: lisa, con un brillo suave.', reflejo: 0.8, hilo: 0.35, grano: 0.06 }),
+  // La de la Campera 30 años, a partir de fotos de la prenda real.
+  satinada: def('Satinada lisa', 'tafetan', 0.8, 0.14, 0.6, [0.1, 0.5], 'suave', 1.5, { detalle: 'Lisa y liviana, con un brillo suave en los pliegues.', reflejo: 0.6, sombra: 1.15, costura: 1.3, grano: 0.04 }),
 } satisfies Record<string, Tela>
 export type TelaId = keyof typeof LISTA
 export const TELAS: Record<TelaId, Tela> = LISTA
