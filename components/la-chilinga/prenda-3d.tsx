@@ -89,8 +89,8 @@ export function DialogoPrenda({ prenda, admin, editada, porDefecto, alCerrar, al
           </div>
         </form> : <div className="chi-dialogo-lado">
           <dl className="chi-datos"><dt>Prenda</dt><dd>{prenda.tipo}</dd><dt>Tela</dt><dd>{prenda.tela}</dd><dt>Técnica</dt><dd>{prenda.tecnica}</dd></dl>
-          <button type="button" className="chi-boton" disabled={!escena} onClick={bajarFoto}>Descargar foto</button>
-          <a className="chi-boton-claro" target="_blank" rel="noopener noreferrer" href={pedir(`Armé una prenda en el estudio y quiero consultar: ${prenda.nombre} (${prenda.tipo}). Te mando la foto.`)}>Consultar por WhatsApp</a>
+          {admin && <button type="button" className="chi-boton" disabled={!escena} onClick={bajarFoto}>Descargar foto</button>}
+          <a className="chi-boton-claro" target="_blank" rel="noopener noreferrer" href={pedir(`Armé una prenda en el estudio y quiero consultar: ${prenda.nombre} (${prenda.tipo}).`)}>Consultar por WhatsApp</a>
         </div>}
       </div>
     </dialog>

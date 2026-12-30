@@ -27,6 +27,8 @@ const nextConfig = {
     return [
       { source: '/la-chilinga/herramientas/coleccion.html', destination: '/la-chilinga#coleccion', permanent: false },
       { source: '/la-chilinga/herramientas/creador.html', destination: '/la-chilinga/estudio', permanent: false },
+      // El estudio se usa dentro de su página, que pide los datos de contacto: abierto suelto, lleva ahí.
+      { source: '/la-chilinga/herramientas/estudio.html', has: [{ type: 'header', key: 'sec-fetch-dest', value: 'document' }], destination: '/la-chilinga/estudio', permanent: false },
     ]
   },
   async headers() {

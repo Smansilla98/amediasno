@@ -1,5 +1,6 @@
 import { pgTable, text, integer, boolean, timestamp, jsonb, customType, primaryKey } from 'drizzle-orm/pg-core'
 import type { SizeChart } from '@/lib/domain'
+import type { Diseno } from '@/lib/la-chilinga/tipos'
 import type { DisenoPublicado } from '@/lib/la-chilinga/publicadas'
 
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
@@ -20,3 +21,5 @@ export const batchOrders = pgTable('batch_orders', { id: text('id').primaryKey()
 export const stockReceipts = pgTable('stock_receipts', { id: text('id').primaryKey(), userId: text('user_id').notNull(), batchId: text('batch_id').notNull(), idempotencyKey: text('idempotency_key').notNull(), receivedAt: timestamp('received_at').notNull().defaultNow(), notes: text('notes') })
 export const showcaseItems = pgTable('showcase_items', { slug: text('slug').primaryKey(), userId: text('user_id').notNull(), name: text('name'), description: text('description'), price: integer('price'), priceNote: text('price_note'), sizeTable: text('size_table'), groupName: text('group_name'), fabric: text('fabric'), technique: text('technique'), made: boolean('made'), visible: boolean('visible').notNull().default(false), position: integer('position'), design: jsonb('design').$type<DisenoPublicado>(), version: text('version').notNull().default('1'), createdAt: timestamp('created_at').notNull().defaultNow(), updatedAt: timestamp('updated_at').notNull().defaultNow() })
 export const showcaseFiles = pgTable('showcase_files', { slug: text('slug').notNull(), name: text('name').notNull(), mime: text('mime').notNull(), data: bytea('data').notNull() }, (t) => [primaryKey({ columns: [t.slug, t.name] })])
+export const showcaseContacts = pgTable('showcase_contacts', { id: text('id').primaryKey(), name: text('name').notNull(), phone: text('phone').notNull(), email: text('email'), contacted: boolean('contacted').notNull().default(false), createdAt: timestamp('created_at').notNull().defaultNow() })
+export const showcaseInterests = pgTable('showcase_interests', { contactId: text('contact_id').notNull(), slug: text('slug').notNull(), title: text('title').notNull(), design: jsonb('design').$type<Diseno>(), photo: bytea('photo'), updatedAt: timestamp('updated_at').notNull().defaultNow() }, (t) => [primaryKey({ columns: [t.contactId, t.slug] })])

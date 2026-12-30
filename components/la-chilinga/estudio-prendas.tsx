@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
+import { anotarInteres } from '@/app/actions/contactos'
 import { DialogoPrenda, type Editada, type Prenda3D } from '@/components/la-chilinga/prenda-3d'
 
 type Archivo = { id: string; n: string; data: string }
@@ -56,6 +57,11 @@ export function EstudioPrendas({ admin, editada: inicial }: { admin: boolean; ed
       const destino = marco.current?.contentWindow
       if (!destino || e.source !== destino) return
       const fallo = (causa: unknown) => { console.error(causa); setError(true); destino.postMessage({ t: 'estudio:error' }, '*') }
+      if (e.data?.t === 'estudio:interes') {
+        if (admin || !(e.data.foto instanceof ArrayBuffer)) return
+        const form = new FormData(); form.set('slug', 'estudio'); form.set('titulo', String(e.data.nombre)); form.set('foto', new Blob([e.data.foto], { type: 'image/jpeg' }), 'foto.jpg')
+        anotarInteres(form).catch(() => {}); return
+      }
       if (e.data?.t === 'estudio:3d') { if (e.data.dibujo && e.data.imagenes) setPrenda(e.data as Prenda3D); return }
       if (e.data?.t === 'estudio:listo') {
         destino.postMessage({ t: 'estudio:rol', admin }, '*')
@@ -78,7 +84,7 @@ export function EstudioPrendas({ admin, editada: inicial }: { admin: boolean; ed
 
   return (
     <>
-      {error && <p role="alert" className="chi-aviso">El navegador no está guardando los cambios (puede ser una ventana privada o falta de espacio). Antes de cerrar, usá Exportar y Guardar proyecto.</p>}
+      {error && <p role="alert" className="chi-aviso">El navegador no está guardando los cambios (puede ser una ventana privada o falta de espacio). {admin ? 'Antes de cerrar, usá Exportar y Guardar proyecto.' : 'Si cerrás esta página, tu diseño no va a estar cuando vuelvas.'}</p>}
       {inicial && <p className="chi-aviso" role={sinDiseno ? 'alert' : undefined}>{sinDiseno ? `No se pudo abrir el diseño de «${inicial.campos.nombre}». Recargá la página.` : <>Estás editando «{inicial.campos.nombre}». Los cambios se guardan cuando tocás Publicar.</>}</p>}
       <iframe ref={marco} title="Estudio de indumentaria" className="chi-marco" allow="clipboard-write *" />
       {prenda && <DialogoPrenda prenda={prenda} admin={admin} editada={editada} porDefecto={slugInicial && editada?.slug === slugInicial ? 'editada' : 'nueva'} alCerrar={() => setPrenda(null)} alPublicar={(e) => { setEditada(e); router.refresh() }} />}

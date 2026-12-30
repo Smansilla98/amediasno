@@ -9,7 +9,7 @@ import { limpiarColores, limpiarDibujo, limpiarEstampa } from '@/lib/la-chilinga
 import { getSessionUser, UserError } from '@/lib/session'
 
 const MAXIMO = 40_000_000
-const PROPIAS = ['publicar', 'publicadas', 'editar', 'estudio', 'herramientas', 'modelos', 'marca', 'fuentes', 'fotos', 'draco']
+const PROPIAS = ['publicar', 'publicadas', 'editar', 'interesados', 'estudio', 'herramientas', 'modelos', 'marca', 'fuentes', 'fotos', 'draco']
 const fallo = (error: string, status: number) => Response.json({ error }, { status })
 
 /** Tipo real según los primeros bytes: el navegador no decide qué se guarda. Nada de SVG, que puede traer código. */

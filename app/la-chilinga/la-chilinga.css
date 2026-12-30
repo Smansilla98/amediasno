@@ -255,6 +255,7 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-dialogo[open] { display: flex; flex-direction: column; }
 .chi-dialogo::backdrop { background: rgb(21 17 14 / 0.65); }
 .chi-dialogo > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1.25rem; border-bottom: 2px solid var(--tinta); }
+.chi-dialogo > header button { flex: none; }
 .chi-dialogo h2 { font-size: 1.35rem; }
 .chi-dialogo-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); }
 .chi-dialogo-3d { display: flex; flex-direction: column; min-height: 0; background: #f7f7f7; }
@@ -344,3 +345,33 @@ html:has(.chi) { scroll-behavior: smooth; }
   .chi-guardar .chi-boton { width: 100%; }
 }
 @media (max-width: 520px) { .chi-campos { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------- datos de contacto ---------- */
+.chi-datos-contacto { display: grid; gap: 1rem; }
+.chi-datos-contacto > label:not(.chi-oculto) { display: grid; gap: 0.3rem; font-weight: 600; }
+.chi-datos-contacto label:not(.chi-oculto) input { width: 100%; min-height: 48px; border: 1px solid #8b9097; background: #fff; padding: 0.6rem 0.8rem; font-size: 1rem; font-weight: 500; }
+.chi-dialogo-datos { width: min(520px, 96vw); height: fit-content; max-height: 94dvh; }
+.chi-dialogo-datos .chi-dialogo-lado { border-left: 0; overflow-y: auto; }
+.chi-entrada { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem clamp(2rem, 7vw, 7rem); align-items: center; padding: clamp(2rem, 7vw, 6rem) var(--margen); flex: 1; overflow-y: auto; }
+.chi-entrada h1 { font-size: clamp(2.25rem, 5vw, 4.5rem); }
+.chi-entrada > div p { margin-top: 1.25rem; max-width: 42ch; font-size: 1.15rem; }
+.chi-interesados li { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; }
+.chi-armados { display: grid; gap: 0.4rem; justify-items: start; font-weight: 600; }
+.chi-armados a { display: inline-flex; align-items: center; gap: 0.75rem; min-height: 44px; text-decoration: underline; text-underline-offset: 0.25em; }
+.chi-filas .chi-armados img { width: 120px; aspect-ratio: auto; }
+.chi-interesados .chi-fila-acciones > :nth-last-child(-n + 2) { width: auto; padding: 0.5rem 1rem; font-size: 1rem; }
+@media (max-width: 860px) {
+  .chi-entrada { grid-template-columns: minmax(0, 1fr); align-items: start; }
+  .chi-interesados li { grid-template-columns: minmax(0, 1fr); }
+  .chi-interesados .chi-fila-acciones { flex-wrap: wrap; }
+  .chi-interesados .chi-fila-acciones > :nth-last-child(-n + 2) { flex: 1 1 auto; }
+}
+
+/* ---------- protección para las visitas: marca de agua y pantalla negra ---------- */
+.chi-con-escudo :is(.chi-visor, .chi-escenario, .chi-foto, .chi-principal-estudio)::after { content: ''; position: absolute; inset: 0; z-index: 3; background: var(--sello); pointer-events: none; }
+.chi-con-escudo :is(.chi-foto, .chi-principal-estudio) { position: relative; }
+.chi-con-escudo .chi :is(img, canvas) { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.chi-tapado, .chi-tapado body { background: #000 !important; }
+.chi-tapado *, .chi-tapado *::before, .chi-tapado *::after, .chi-tapado *::backdrop { visibility: hidden !important; transition: none !important; }
+.chi-tapado::after { content: 'Volvé a esta ventana y tocá para seguir.'; position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; background: #000; color: #777; font: 500 1rem system-ui, sans-serif; }
+@media print { .chi-con-escudo, .chi-con-escudo body { background: #000 !important; } .chi-con-escudo body * { display: none !important; } }

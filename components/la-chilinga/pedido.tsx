@@ -21,7 +21,7 @@ export function TablaTalles({ tabla, nombre }: { tabla: Tabla; nombre: string })
 export function Pedido({ producto, version }: { producto: Producto; version: string | null }) {
   const [talle, setTalle] = useState('')
   const tabla = producto.tabla && TALLES[producto.tabla]
-  const mensaje = `${producto.hecha ? 'Quiero pedir' : 'Quiero consultar por'}: ${producto.nombre}${version === null ? ', con cambios que hice en la página (te mando el proyecto)' : producto.variantes.length > 1 ? `, ${version}` : ''}${talle ? `, talle ${talle}` : ''}.`
+  const mensaje = `${producto.hecha ? 'Quiero pedir' : 'Quiero consultar por'}: ${producto.nombre}${version === null ? ', con cambios que hice en la página' : producto.variantes.length > 1 ? `, ${version}` : ''}${talle ? `, talle ${talle}` : ''}.`
   return (
     <section className="chi-pedido" aria-label="Precio y pedido">
       <p className="chi-precio">{producto.precio ? pesos(producto.precio) : 'Precio a consultar'}{producto.nota && <small>{producto.nota}</small>}{!producto.hecha && <small>Es una propuesta: se hace por encargo</small>}</p>

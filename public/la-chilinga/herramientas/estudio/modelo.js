@@ -50,5 +50,17 @@ async function armar3D(){const it=ITEMS[ST.item],h=GEOM.h,img={},cm=v=>Math.roun
 
 async function ver3D(btn,publicar){if(window.parent===window)return toast('El 3D se abre desde la página del estudio');btn.disabled=true;toast('Armando el 3D…');try{const d=await armar3D();parent.postMessage({t:'estudio:3d',publicar,...d},'*')}catch(e){console.error(e);toast('No se pudo armar el 3D. Probá de nuevo')}finally{btn.disabled=false}}
 ACC.ver3d=b=>ver3D(b,false);ACC.publicar=b=>ver3D(b,true);
-addEventListener('message',async e=>{if(e.source!==parent||!e.data)return;if(e.data.t==='estudio:rol'){ADMIN=!!e.data.admin;$$('[data-a="publicar"]').forEach(b=>b.hidden=!ADMIN);renderCat()}
+addEventListener('message',async e=>{if(e.source!==parent||!e.data)return;if(e.data.t==='estudio:rol'){ADMIN=!!e.data.admin;ponerRol()}
   if(e.data.t==='estudio:cargar'&&typeof e.data.proyecto==='string')try{while(!listo)await new Promise(r=>setTimeout(r,50));await abrirArchivo(new File([e.data.proyecto],'prenda.json'))}catch(x){console.error(x);toast('No se pudo abrir el diseño de esa prenda')}});
+
+/* ---------- Quien visita: sin descargas, con lo que arma guardado junto a sus datos y la pantalla tapada al capturar ---------- */
+function ponerRol(){$$('[data-a="publicar"],[data-tab="exportar"],#hojaBajar').forEach(b=>b.hidden=!ADMIN);document.documentElement.classList.toggle('admin',ADMIN);if(!ADMIN&&TAB==='exportar'){TAB='prenda';renderInsp()}renderCat()}
+ponerRol();
+let iT=0;
+function avisarInteres(){if(ADMIN||!DENTRO)return;clearTimeout(iT);iT=setTimeout(async()=>{try{const b=await aBlob(await lienzoDe(ST,BL,{vista:'foto',bg:'studio',w:1000}),'image/jpeg',.82);parent.postMessage({t:'estudio:interes',nombre:ITEMS[ST.item].n,foto:await b.arrayBuffer()},'*')}catch(e){console.error(e)}},3000)}
+const eligiendo=()=>/^(color|file|select-one)$/.test(document.activeElement?.type||'');
+const avisarFoco=()=>{if(!ADMIN&&DENTRO)parent.postMessage({t:'estudio:foco',eligiendo:eligiendo()},'*')};
+addEventListener('blur',avisarFoco);addEventListener('focus',avisarFoco);
+const alCapturar=e=>{if(ADMIN||!DENTRO)return;const o=e.ctrlKey||e.metaKey,k=e.key.toLowerCase(),g=o&&(k==='p'||k==='s');if(e.type==='keyup'&&k!=='printscreen')return;if(g)e.preventDefault();if(g||k==='printscreen'||(e.metaKey&&e.shiftKey))parent.postMessage({t:'estudio:captura'},'*')};
+addEventListener('keydown',alCapturar,true);addEventListener('keyup',alCapturar,true);
+addEventListener('contextmenu',e=>{if(!ADMIN&&e.target.closest('svg,img,canvas,#canvas'))e.preventDefault()});

@@ -121,3 +121,10 @@ end $$;
 create table if not exists showcase_files (
   slug text not null references showcase_items (slug) on delete cascade, name text not null,
   mime text not null, data bytea not null, primary key (slug, name));
+-- Quienes dejaron sus datos para personalizar una prenda, y qué armaron.
+create table if not exists showcase_contacts (
+  id text primary key, name text not null, phone text not null, email text, contacted boolean not null default false,
+  created_at timestamp not null default now());
+create table if not exists showcase_interests (
+  contact_id text not null references showcase_contacts (id) on delete cascade, slug text not null, title text not null,
+  design jsonb, photo bytea, updated_at timestamp not null default now(), primary key (contact_id, slug));

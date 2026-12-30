@@ -159,6 +159,14 @@ producto activo del panel (`lib/la-chilinga/cruce.ts`), y deja corregir la lista
 - **Todo arranca oculto**, también lo que viene en el código: una prenda se ve, con su precio, recién cuando se muestra desde
   el panel. El grupo «Hechas por A Medias No» del estudio aparece sólo con la sesión iniciada.
 
+**Interesados.** Mirar es libre; para personalizar una prenda o entrar al estudio, una visita deja nombre y WhatsApp. Sus datos
+y lo último que armó quedan en `/la-chilinga/interesados` (con sesión), en `showcase_contacts` y `showcase_interests`. El
+navegador la recuerda con la cookie `chi_contacto`. Las visitas no tienen descargas.
+
+**Capturas.** Ningún sitio puede impedir una captura de pantalla. `components/la-chilinga/escudo.tsx` pone la pantalla en negro
+con los atajos de captura e impresión y cuando la ventana pierde el foco. En el celular el sistema no avisa: queda la marca
+de agua con el nombre de quien mira. Quien administra no tiene ninguna de las dos.
+
 `/la-chilinga/estudio` arma prendas desde cero, en 2D: calce, cuello, mangas, cierre, capucha, bolsillos, tela, colores y
 gráficos, con bloques (sedes) y variantes, hoja de contacto, plano en cm, ficha y prompt para Gemini.
 

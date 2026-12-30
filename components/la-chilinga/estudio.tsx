@@ -1,7 +1,9 @@
 'use client'
 
 import { Fragment, useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { anotarInteres } from '@/app/actions/contactos'
 import { Otras, type Hermana } from '@/components/la-chilinga/otras'
+import { DialogoDatos } from '@/components/la-chilinga/pedir-datos'
 import { Pedido } from '@/components/la-chilinga/pedido'
 import { VISTAS } from '@/components/la-chilinga/visor'
 import { PARTES_DE, fotoDe, type Producto } from '@/lib/la-chilinga/coleccion'
@@ -102,10 +104,11 @@ function Paleta({ valor, onChange, etiqueta }: { valor: string; onChange: (color
 
 type Pestana = 'colores' | 'dibujo' | 'logos' | 'descargar'
 
-export function Estudio({ producto, hermanas, taller }: { producto: Producto; hermanas: Hermana[]; taller?: Taller }) {
+/** `libre`: puede personalizar porque dejó sus datos o administra. `armado`: diseño de un interesado, para abrirlo. */
+export function Estudio({ producto, hermanas, taller, admin, libre, armado }: { producto: Producto; hermanas: Hermana[]; taller?: Taller; admin: boolean; libre: boolean; armado?: Diseno }) {
   const { slug } = producto
-  const [variante, setVariante] = useState<number | null>(0)
-  const [diseno, setDiseno] = useState<Diseno>(producto.variantes[0].diseno)
+  const [variante, setVariante] = useState<number | null>(armado ? null : 0)
+  const [diseno, setDiseno] = useState<Diseno>(armado ?? producto.variantes[0].diseno)
   const [historial, setHistorial] = useState<Diseno[]>([])
   const [pestana, setPestana] = useState<Pestana>('colores')
   const [parte, setParte] = useState<Parte>('cuerpo')
@@ -115,6 +118,9 @@ export function Estudio({ producto, hermanas, taller }: { producto: Producto; he
   const [girando, setGirando] = useState(false)
   const [estado, setEstado] = useState<'cargando' | 'lista' | 'error'>('cargando')
   const [aviso, setAviso] = useState('')
+  const [pidiendo, setPidiendo] = useState(false)
+  const pendiente = useRef<Diseno | null>(null) // el cambio que quiso hacer antes de dejar sus datos
+  const puede = useRef(libre)
   const canvas = useRef<HTMLCanvasElement>(null)
   const escena = useRef<Escena | null>(null)
   const ultimo = useRef(diseno)
@@ -143,8 +149,21 @@ export function Estudio({ producto, hermanas, taller }: { producto: Producto; he
     return () => cancelAnimationFrame(cuadro)
   }, [diseno])
 
+  // Lo que arma una visita queda junto a sus datos, para poder ofrecérselo.
+  useEffect(() => {
+    if (admin || variante !== null || !puede.current) return
+    const espera = setTimeout(() => {
+      let archivo = aArchivo(producto.nombre, diseno)
+      if (archivo.length > 700_000) archivo = aArchivo(producto.nombre, { ...diseno, arte: diseno.arte.filter((a) => a.tipo !== 'imagen' || !a.src.startsWith('data:')) })
+      const form = new FormData(); form.set('slug', slug); form.set('diseno', archivo)
+      anotarInteres(form).catch(() => {}) // sin red: se vuelve a intentar con el próximo cambio
+    }, 2000)
+    return () => clearTimeout(espera)
+  }, [admin, diseno, variante, producto.nombre, slug])
+
   /** `marca` agrupa cambios seguidos del mismo control en un solo paso de «Deshacer». */
-  const cambiar = useCallback((siguiente: Diseno, marca = '') => {
+  const cambiar = useCallback((siguiente: Diseno, marca = '', esVersion = false) => {
+    if (!puede.current && !esVersion) { pendiente.current = siguiente; setPidiendo(true); return }
     if (!marca || marca !== marcaCambio.current) setHistorial((lista) => [...lista.slice(-49), ultimo.current])
     marcaCambio.current = marca
     setDiseno(siguiente)
@@ -246,7 +265,7 @@ export function Estudio({ producto, hermanas, taller }: { producto: Producto; he
           <h1>{producto.nombre}</h1>
           <p>{producto.descripcion}</p>
           <div className="chi-variantes" role="group" aria-label="Versiones">
-            {producto.variantes.map((v, i) => <button key={v.nombre} type="button" aria-pressed={variante === i} onClick={() => { cambiar(v.diseno); setOriginal(v.diseno); setVariante(i); setElegida(null); setParte('cuerpo') }}><i style={{ background: v.diseno.colores.cuerpo }} />{v.nombre}</button>)}
+            {producto.variantes.map((v, i) => <button key={v.nombre} type="button" aria-pressed={variante === i} onClick={() => { cambiar(v.diseno, '', true); setOriginal(v.diseno); setVariante(i); setElegida(null); setParte('cuerpo') }}><i style={{ background: v.diseno.colores.cuerpo }} />{v.nombre}</button>)}
             <button type="button" className="chi-deshacer" disabled={!historial.length} onClick={deshacer}>Deshacer</button>
           </div>
         </div>
@@ -254,7 +273,7 @@ export function Estudio({ producto, hermanas, taller }: { producto: Producto; he
         <Pedido producto={producto} version={variante === null ? null : producto.variantes[variante].nombre} />
 
         <div className="chi-pestanas" role="tablist" aria-label="Editar">
-          {([['colores', 'Colores'], ['dibujo', 'Dibujo'], ['logos', 'Logos y número'], ['descargar', 'Descargar']] as [Pestana, string][]).map(([id, nombre]) => <button key={id} id={`pestana-${id}`} type="button" role="tab" aria-selected={pestana === id} aria-controls="chi-hoja" onClick={() => setPestana(id)}>{nombre}</button>)}
+          {([['colores', 'Colores'], ['dibujo', 'Dibujo'], ['logos', 'Logos y número'], ['descargar', admin ? 'Descargar' : 'Detalles']] as [Pestana, string][]).map(([id, nombre]) => <button key={id} id={`pestana-${id}`} type="button" role="tab" aria-selected={pestana === id} aria-controls="chi-hoja" onClick={() => setPestana(id)}>{nombre}</button>)}
         </div>
 
         <div id="chi-hoja" role="tabpanel" aria-labelledby={`pestana-${pestana}`} className="chi-hoja">
@@ -326,13 +345,13 @@ export function Estudio({ producto, hermanas, taller }: { producto: Producto; he
           </>}
 
           {pestana === 'descargar' && <>
-            <div className="chi-descargas">
+            {admin && <><div className="chi-descargas">
               <button type="button" onClick={() => descargar('duo')}><strong>Foto de catálogo</strong><span>Frente y espalda, PNG</span></button>
               <button type="button" onClick={() => descargar('vista')}><strong>Esta vista</strong><span>PNG con fondo transparente</span></button>
               <button type="button" onClick={() => descargar('molde')}><strong>Molde pintado</strong><span>Frente y espalda, para el taller. A {anchoMolde.toLocaleString('es-AR')} cm de ancho queda a escala real</span></button>
               <button type="button" onClick={() => descargar('proyecto')}><strong>Proyecto</strong><span>Para seguir editando otro día</span></button>
             </div>
-            <label className="chi-subir">Abrir un proyecto<input type="file" accept="application/json,.json" onChange={(e) => { void abrir(e.target.files?.[0]); e.target.value = '' }} /></label>
+            <label className="chi-subir">Abrir un proyecto<input type="file" accept="application/json,.json" onChange={(e) => { void abrir(e.target.files?.[0]); e.target.value = '' }} /></label></>}
             <dl className="chi-datos"><dt>Prenda</dt><dd>{PRENDAS[diseno.prenda]}</dd><dt>Tela sugerida</dt><dd>{producto.tela}</dd><dt>Técnica</dt><dd>{producto.tecnica}</dd></dl>
             {taller && <details className="chi-ficha"><summary>Cómo se hace</summary>
               <dl className="chi-datos">
@@ -348,6 +367,7 @@ export function Estudio({ producto, hermanas, taller }: { producto: Producto; he
       </div>
 
       <Otras prendas={hermanas} />
+      {pidiendo && <DialogoDatos alCerrar={() => { setPidiendo(false); pendiente.current = null }} alListo={() => { puede.current = true; if (pendiente.current) cambiar(pendiente.current) }} />}
     </div>
   )
 }
