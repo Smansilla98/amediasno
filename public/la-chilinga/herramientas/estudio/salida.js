@@ -32,27 +32,28 @@ function prompt(){const it=ITEMS[ST.item],lat=!!GEOM.side,acc=it.g==='acc',V=lat
     if(L.type==='band')return`${L.n} ${L.dir==='h'?'horizontal':'vertical'} color bands on the ${dondeEN(L)}: each ${(L.bw*L.s/ppcDe(L)).toFixed(1)} cm wide, colors in order ${L.cols.slice(0,L.n).map(c=>hexN(tinta(c))).join(', ')}${rot}${op}`;
     return`${L.type==='number'?'Number':'Text'} "${L.txt}" -> ${dondeEN(L)}: ${tam}, lettering style "${L.font}" exactly as drawn in the attached mockup, color ${hexN(tinta(L.c))}${L.sw?`, outline ${hexN(tinta(L.sc))}`:''}${L.curve?', set on a curve':''}${rot}; ${t}${op}${f}`};
   const ls=visibles(),color=zonas().map(z=>{const o=zone(z),p=o.pat;return`${ZL[z][1]} ${hexN(o.c)}${p?p.type==='tile'?` with ${ar[p.aid]} repeated over it`:` with ${(PATS.find(x=>x[0]===p.type)||[])[2]} in ${hexN(p.c2||shade(o.c,lum(o.c)>.5?-.25:.3))}`:''}`}).join('; ');
-  const adj=[`${slug(DOC.n)}-foto.png (reference mockup)`,`${slug(DOC.n)}-plano.png (technical drawing with measurements)`,...new Set(ls.filter(l=>l.aid).map(l=>ar[l.aid]).concat(zonas().map(z=>zone(z).pat).filter(p=>p&&p.type==='tile').map(p=>ar[p.aid])).filter(Boolean))];
-  return`Real commercial catalog photograph of a physical garment, not a 3D render, illustration or flat drawing.
+  const adj=[`${slug(DOC.n)}-foto.png (reference mockup for shape, colors and placement; the result must be a real photograph)`,...new Set(ls.filter(l=>l.aid).map(l=>ar[l.aid]).concat(zonas().map(z=>zone(z).pat).filter(p=>p&&p.type==='tile').map(p=>ar[p.aid])).filter(Boolean))];
+  const cuerpo=acc||lat?'with realistic physical volume':`on an invisible ghost mannequin with realistic 3D anatomical volume, ${it.g==='bottom'?'natural hip and leg shape, open waistband showing its clean interior and stitching':'natural shoulder drop, open neck showing clean interior neck tape and stitching'}`;
+  const todo=ls.some(l=>l.type==='tile'||l.zona)||zonas().some(z=>zone(z).pat);
+  return`Commercial sports e-commerce product photography of a real, physical retro athletic ${acc?'accessory':'garment'}, styled like a flagship sporting goods store catalog: one single image with the SAME product shown twice at the same scale and height (${V[0].toLowerCase()} view on the left, ${V[1].toLowerCase()} view on the right), both complete and centered on a seamless pure white #FFFFFF background. Shot ${cuerpo}, natural fabric drape, subtle authentic micro-wrinkles and a soft realistic contact shadow directly beneath each item. Strictly NO technical drawing lines, NO dimension arrows, NO measurements, NO CAD blueprints, NO rulers, NO watermarks, NO overlaid text, NO human models, NO hangers, NO props.
 
-BRAND CONTEXT: made by A Medias No (the base brand) for La Chilinga, a drum school in Argentina. This is context only: show a brand name or logo only where an attached artwork or a listed text places it.
+GARMENT & CUT:
+- Item: ${nombreEN()} (design "${BL.n}", version "${BL.va[BL.av].n}").
+- Fit & construction: ${descripcion()}. Real stitched seams${m.doble?' with double topstitching':''}${ST.stitch?`, topstitch thread ${hexN(ST.stitch)}`:''}. Hardware is matte, never shiny metal.
+- Fabric physics: ${m.en}${bri}${arr}. Authentic tactile weave and realistic light response on the folds, never plastic, waxy or over-smoothed.${GEOM.cot.length?`
+- Proportions (guide only, never written or drawn in the image): ${GEOM.cot.map(c=>`${({Pecho:'chest',Largo:'length',Ruedo:'hem',Hombros:'shoulders',Cuello:'neck',Manga:'sleeve',Cintura:'waist',Tiro:'rise',Entrepierna:'inseam',Botamanga:'leg opening'})[c.l]||c.l} ${c.cm} cm`).join(', ')}, laid flat${ST.tab&&TABLAS[ST.tab].cm?', size '+ST.ta:''}.`:''}
 
-GARMENT: ${descripcion()}. Block: "${BL.n}", variant "${BL.va[BL.av].n}".
+GRAPHICS & COLORS (exact fidelity to the attached assets, no distortion, no third-party logos):
+- Base & accents, by area: ${color}.${todo?`
+- All-over and panel prints: follow the attached pattern exactly, integrated into the fabric and moving with its folds, never floating above it.`:''}
+- Marks and artwork (left/right are the wearer's; sizes are for scale only)${ls.length?`:
+${ls.map(l=>'  - '+desc(l)).join('\n')}`:': none, plain garment without logos, text or prints.'}
+- Brand context only: made by A Medias No for La Chilinga, a drum school in Argentina. Show a name or logo only where an artwork or text listed above places it.
+- Do not redraw, stretch, recolor beyond the ink stated, translate, complete or reinterpret any logo or lettering. Do not add, remove, move or resize elements, and add no stripes other than the ones listed.
 
-COMPOSITION: one single image with the SAME product shown twice, side by side at the same scale and height: ${V[0]} view on the left, ${V[1]} view on the right, both complete and upright${acc||lat?'':', each on an invisible ghost mannequin with natural body volume and visible inner neck or waistband depth'}. Seamless background from #FFFFFF to #F7F7F7, soft diffuse studio light, soft floating shadow on the floor under each item. No people, hangers, props or overlaid text.
+Lighting & camera: soft diffused studio strobe lighting, crisp focus from ${acc||lat?'edge to edge':it.g==='bottom'?'waistband to hem':'collar to hem'}, true-to-life color accuracy, clean retail packshot finish.
 
-FABRIC PHYSICS: ${m.en}${bri}${arr}. Real stitched seams${m.doble?' with double topstitching':''}${ST.stitch?`, topstitch thread ${hexN(ST.stitch)}`:''}. No plastic, waxy or over-smoothed surfaces.
-
-COLORS BY AREA (exact hex): ${color}. Hardware is matte, never shiny metal.
-
-GRAPHICS AND PLACEMENT (left/right are the wearer's):
-${ls.length?ls.map(l=>'- '+desc(l)).join('\n'):'- None: plain garment, no logos, text or prints.'}
-
-MEASUREMENTS: ${GEOM.cot.length?GEOM.cot.map(c=>`${({Pecho:'chest',Largo:'length',Ruedo:'hem',Hombros:'shoulders',Cuello:'neck',Manga:'sleeve',Cintura:'waist',Tiro:'rise',Entrepierna:'inseam',Botamanga:'leg opening'})[c.l]||c.l} ${c.cm} cm`).join(', '):'follow the proportions of the technical drawing'} (garment laid flat${ST.tab&&TABLAS[ST.tab].cm?', size '+ST.ta:''}).
-
-ATTACHED FILES: ${adj.join('; ')}.
-
-STRICT RULES: place every attached artwork exactly as supplied. Do not redraw, deform, stretch, recolor beyond the ink stated, translate, complete or reinterpret any logo or lettering. Do not add, remove, move or resize elements. No third-party logos or brand marks, and no stripes other than the ones listed above. The print follows the folds of the fabric naturally.`}
+ATTACHED FILES: ${adj.join('; ')}.`}
 
 /* ---------- Ficha técnica ---------- */
 const opES=(o,v)=>(o.o.find(x=>x[0]===v)||[])[1]||null;
@@ -87,7 +88,7 @@ async function exportar(k,b){const n=slug([DOC.n,BL.n,BL.va[BL.av].n].join(' '))
     else if(k==='pdf')bajar(`${n}-ficha.pdf`,await pdf(ST,BL));
     else if(k==='fjson')bajar(`${n}-ficha.json`,new Blob([JSON.stringify(ficha(),null,2)],{type:'application/json'}));
     else if(k==='json')bajar(`${slug(DOC.n)}.json`,new Blob([JSON.stringify({app:'chilinga-estudio',v:2,doc:DOC,archivos:archivosDe(DOC.bl).map(({id,n,data})=>({id,n,data}))})],{type:'application/json'}));
-    else if(k==='adj'){const ar=nombresArchivo(),l=[...ST.layers.map(x=>x.aid),...zonas().map(z=>zone(z).pat?.aid)].filter(Boolean),p=slug(DOC.n);bajar(`${n}-adjuntos.zip`,await zip([[`${p}-foto.png`,await aBlob(await lienzoDe(ST,BL,FOTO))],[`${p}-plano.png`,await aBlob(await lienzoDe(ST,BL,PLANO))],['prompt.txt',prompt()],...[...new Set(l)].filter(activo).map(i=>[ar[i],deData(activo(i).data)])]))}
+    else if(k==='adj'){const ar=nombresArchivo(),l=[...ST.layers.map(x=>x.aid),...zonas().map(z=>zone(z).pat?.aid)].filter(Boolean),p=slug(DOC.n);bajar(`${n}-adjuntos.zip`,await zip([[`${p}-foto.png`,await aBlob(await lienzoDe(ST,BL,FOTO))],['prompt.txt',prompt()],...[...new Set(l)].filter(activo).map(i=>[ar[i],deData(activo(i).data)])]))}
     else if(k==='pack')bajar(`pack-${slug(BL.n)}.zip`,await pack());
   }catch(e){console.error(e);toast('No se pudo generar el archivo. Probá de nuevo')}finally{b.disabled=false}}
 const archivosDe=bls=>[...idsUsados(bls)].filter(i=>!i.startsWith('lib:')).map(activo).filter(Boolean);
