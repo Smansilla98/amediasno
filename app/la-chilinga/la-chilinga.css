@@ -24,7 +24,7 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-firma img:first-child { width: 44px; height: 44px; }
 .chi-logo { height: 30px; width: auto; }
 .chi-cabecera nav { display: flex; gap: clamp(1rem, 3vw, 2rem); font-weight: 600; }
-.chi-cabecera nav a { padding: 0.35rem 0; text-underline-offset: 0.35em; }
+.chi-cabecera nav a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 0.35em; }
 .chi-cabecera nav a:hover { text-decoration: underline; }
 .chi-cabecera a:focus-visible { outline-color: var(--hueso); }
 
@@ -39,10 +39,14 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-portada-texto { grid-column: 1; align-self: center; position: relative; }
 .chi-portada-texto h1 { font-size: clamp(2.6rem, 6.2vw, 5.75rem); line-height: 0.92; letter-spacing: -0.035em; }
 .chi-portada-texto p { margin: 1.5rem 0 2rem; max-width: 34ch; font-size: clamp(1.05rem, 1.5vw, 1.25rem); font-weight: 500; }
-.chi-boton { display: inline-block; background: var(--tinta); color: var(--hueso); font-weight: 700; padding: 0.95rem 1.6rem; }
-.chi-boton:hover { background: #fff; color: var(--tinta); }
+.chi-boton, .chi-boton-claro { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; font-weight: 700; padding: 0.75rem 1.6rem; text-align: center; }
+.chi-boton { background: var(--tinta); color: var(--hueso); }
+.chi-boton-claro { min-height: 44px; padding: 0.5rem 1rem; border: 2px solid var(--tinta); background: #fff; font-weight: 600; }
+.chi-boton-claro:hover:not(:disabled) { background: var(--tinta); color: var(--hueso); }
+.chi-boton:hover:not(:disabled) { background: #fff; color: var(--tinta); }
+:is(.chi-dialogo, .chi-admin) .chi-boton:hover:not(:disabled) { background: var(--naranja); }
 .chi-portada-prenda { grid-column: 1; position: relative; display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 1.25rem; font-weight: 700; }
-.chi-portada-prenda a { text-decoration: underline; text-underline-offset: 0.3em; }
+.chi-portada-prenda a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 0.3em; }
 .chi-portada-prenda div { display: flex; gap: 0.4rem; }
 .chi-portada-prenda button { width: 44px; height: 44px; border: 2px solid var(--tinta); border-radius: 50%; font-size: 1.4rem; line-height: 1; }
 .chi-portada-prenda button:hover { background: var(--tinta); color: var(--hueso); }
@@ -51,13 +55,13 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-catalogo { padding: clamp(3rem, 7vw, 6rem) var(--margen); scroll-margin-top: 0; }
 .chi-catalogo-cabeza { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1.25rem 2rem; margin-bottom: 2rem; }
 .chi-catalogo-cabeza div { display: flex; flex-wrap: wrap; gap: 0.25rem 1.4rem; }
-.chi-catalogo-cabeza button { padding: 0.55rem 0; font-weight: 600; color: var(--suave); border-bottom: 3px solid transparent; }
+.chi-catalogo-cabeza button { min-height: 44px; padding: 0.55rem 0; font-weight: 600; color: var(--suave); border-bottom: 3px solid transparent; white-space: nowrap; }
 .chi-catalogo-cabeza button:hover { color: var(--tinta); }
 .chi-catalogo-cabeza button[aria-pressed='true'] { color: var(--tinta); border-color: var(--naranja); }
 .chi-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 2.5rem 1rem; }
 .chi-grilla a { display: grid; gap: 0.15rem; }
 .chi-foto { position: relative; display: block; background: var(--papel); overflow: hidden; margin-bottom: 0.7rem; }
-.chi-foto img { width: 100%; height: auto; display: block; }
+.chi-foto img { width: 100%; height: auto; aspect-ratio: 800 / 920; object-fit: cover; display: block; }
 .chi-foto .chi-foto-atras { position: absolute; inset: 0; opacity: 0; transition: opacity 0.2s; }
 .chi-grilla a:focus-visible .chi-foto-atras { opacity: 1; }
 @media (hover: hover) { .chi-grilla a:hover .chi-foto-atras { opacity: 1; } .chi-grilla a:hover strong { text-decoration: underline; text-underline-offset: 0.25em; } }
@@ -77,10 +81,10 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-precios h3 a:hover { text-decoration: underline; text-underline-offset: 0.25em; }
 .chi-precios li > p { font-size: 1.35rem; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
 .chi-precios small, .chi-precio small { display: block; font-size: 0.95rem; font-weight: 500; }
-.chi-precios li > .chi-enlace { text-align: right; }
+.chi-precios li > .chi-enlace { justify-content: flex-end; }
 .chi-precios details { grid-column: 1 / -1; }
 .chi-precios .chi-ayuda { color: inherit; }
-:is(.chi-precios, .chi-pedido) summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; width: fit-content; }
+:is(.chi-precios, .chi-pedido) summary { cursor: pointer; font-weight: 600; padding: 0.65rem 0; width: fit-content; }
 .chi-talles { width: 100%; max-width: 30rem; border-collapse: collapse; margin: 0.5rem 0; font-variant-numeric: tabular-nums; }
 .chi-talles :is(th, td) { text-align: left; padding: 0.4rem 0.75rem 0.4rem 0; border-bottom: 1px solid rgb(0 0 0 / 0.25); }
 .chi-talles th { font-weight: 700; }
@@ -105,8 +109,8 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-pie p { max-width: 58ch; }
 
 /* ---------- estudio ---------- */
-.chi-estudio { display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 430px); }
-.chi-visor { position: sticky; top: 0; height: calc(100dvh - 68px); min-height: 460px; overflow: hidden; background-image: radial-gradient(ellipse at 50% 38%, rgb(255 255 255 / 0.55), transparent 65%); }
+.chi-estudio { --tira: 80px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(360px, 430px); }
+.chi-visor { position: sticky; top: 0; height: calc(100dvh - 68px - var(--tira, 0px)); min-height: 380px; overflow: hidden; background-image: radial-gradient(ellipse at 50% 38%, rgb(255 255 255 / 0.55), transparent 65%); }
 .chi-visor .chi-lienzo { bottom: 56px; }
 .chi-visor-oscuro { background-image: none; color: #fff; }
 .chi-espera { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.5rem; padding: 1rem; text-align: center; pointer-events: none; }
@@ -117,39 +121,41 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-vistas button:hover { background: var(--papel); }
 .chi-vistas button[aria-pressed='true'] { background: var(--tinta); color: var(--hueso); }
 .chi-fondos { position: absolute; left: 1.25rem; top: 1.25rem; display: grid; gap: 0.5rem; }
-.chi-fondos button { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), inset 0 0 0 2px #fff; }
+.chi-fondos button { position: relative; width: 30px; height: 30px; border-radius: 50%; box-shadow: 0 0 0 1px rgb(0 0 0 / 0.25), inset 0 0 0 2px #fff; }
+.chi-fondos button::after { content: ''; position: absolute; inset: -4px -8px; }
 .chi-fondos button[aria-pressed='true'] { box-shadow: 0 0 0 3px var(--tinta), inset 0 0 0 2px #fff; }
 
 .chi-panel { padding: 2rem 1.75rem 3rem; border-left: 1px solid var(--linea); }
+.chi-panel-cabeza { padding-bottom: 1rem; }
 .chi-panel-cabeza h1 { font-size: 2rem; }
 .chi-panel-cabeza > p { margin-top: 0.75rem; color: var(--suave); }
-.chi-variantes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 1.5rem; }
-.chi-variantes button, .chi-partes button, .chi-dibujos button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 40px; padding: 0.4rem 0.8rem; border: 1px solid var(--linea); font-weight: 600; font-size: 0.95rem; }
+.chi-variantes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1.25rem 0 0.5rem; }
+.chi-variantes button, .chi-partes button, .chi-dibujos button { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px; padding: 0.4rem 0.9rem; border: 1px solid #8b9097; font-weight: 600; font-size: 1rem; }
 :is(.chi-variantes, .chi-partes, .chi-dibujos) button:hover { border-color: var(--tinta); }
 :is(.chi-variantes, .chi-partes, .chi-dibujos) button[aria-pressed='true'] { border-color: var(--tinta); box-shadow: inset 0 0 0 1px var(--tinta); }
 :is(.chi-variantes, .chi-partes) i { width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
 .chi-variantes .chi-deshacer { border-color: transparent; text-decoration: underline; text-underline-offset: 0.25em; margin-left: auto; padding-inline: 0; }
 .chi-pestanas { display: flex; justify-content: space-between; gap: 0.75rem; border-bottom: 1px solid var(--linea); overflow-x: auto; }
-.chi-pestanas button { white-space: nowrap; padding: 0.7rem 0; font-weight: 600; color: var(--suave); border-bottom: 3px solid transparent; }
+.chi-pestanas button { white-space: nowrap; min-height: 48px; padding: 0.7rem 0; font-weight: 600; color: var(--suave); border-bottom: 3px solid transparent; }
 .chi-pestanas button:focus-visible { outline-offset: -3px; }
 .chi-pestanas button[aria-selected='true'] { color: var(--tinta); border-color: var(--naranja); }
 .chi-hoja { display: grid; gap: 1.1rem; padding-top: 1.25rem; justify-items: start; }
 .chi-hoja > * { width: 100%; }
 .chi-ayuda { color: var(--suave); font-size: 0.95rem; }
 .chi-partes, .chi-dibujos { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.chi-paleta { display: grid; grid-template-columns: repeat(auto-fill, 38px); gap: 0.6rem; }
-.chi-paleta > * { width: 38px; height: 38px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
+.chi-paleta { display: grid; grid-template-columns: repeat(auto-fill, 44px); gap: 0.6rem; }
+.chi-paleta > * { width: 44px; height: 44px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.2); }
 .chi-paleta button[aria-pressed='true'] { outline: 3px solid var(--tinta); outline-offset: 2px; }
 .chi-paleta label { overflow: hidden; background: conic-gradient(#c8202b, #f2c230, #3dae49, #2ba8e0, #1d3e8a, #b0338f, #e31b23); }
 .chi-paleta label input { width: 100%; height: 100%; opacity: 0; cursor: pointer; }
-.chi-enlace { width: auto; text-align: left; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; padding: 0.35rem 0; }
+.chi-enlace { width: auto; text-align: left; font-weight: 600; text-decoration: underline; text-underline-offset: 0.25em; padding: 0.35rem 0; min-height: 44px; display: inline-flex; align-items: center; }
 .chi-capa { border-top: 1px solid var(--linea); padding-top: 0.75rem; display: grid; gap: 0.6rem; }
 .chi-capa legend { font-weight: 700; float: left; width: 100%; }
 .chi-capa-colores { display: flex; align-items: center; gap: 0.5rem; }
-.chi-capa-colores input { width: 38px; height: 38px; padding: 0; border: 1px solid var(--linea); background: none; cursor: pointer; }
+.chi-capa-colores input { width: 44px; height: 44px; padding: 0; border: 1px solid var(--linea); background: none; cursor: pointer; }
 .chi-capa-colores .chi-enlace { margin-left: auto; }
-.chi-deslizador { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr) 4.4rem; align-items: center; gap: 0.75rem; font-size: 0.95rem; min-height: 32px; }
-.chi-deslizador input { width: 100%; accent-color: var(--tinta); }
+.chi-deslizador { display: grid; grid-template-columns: 6.2rem minmax(0, 1fr) 4.4rem; align-items: center; gap: 0.75rem; font-size: 1rem; min-height: 44px; }
+.chi-deslizador input { width: 100%; min-height: 32px; accent-color: var(--tinta); }
 .chi-deslizador output { text-align: right; font-variant-numeric: tabular-nums; color: var(--suave); }
 .chi-numero, .chi-nombre label { display: grid; gap: 0.3rem; font-weight: 600; }
 .chi-numero input, .chi-nombre input { width: 100%; min-height: 46px; border: 1px solid #8b9097; padding: 0 0.8rem; font-weight: 500; font-size: 1rem; }
@@ -183,9 +189,14 @@ html:has(.chi) { scroll-behavior: smooth; }
 .chi-datos dt { font-weight: 700; }
 .chi-aviso:empty { display: none; }
 .chi-aviso { font-weight: 600; }
-.chi-otras { grid-column: 1 / -1; padding: clamp(2.5rem, 5vw, 4rem) var(--margen); border-top: 1px solid var(--linea); background: #fff; position: relative; }
-.chi-otras ul { display: grid; grid-template-columns: repeat(5, minmax(150px, 1fr)); gap: 1rem; margin-top: 1.5rem; overflow-x: auto; }
-.chi-otras a { display: grid; gap: 0.5rem; font-weight: 600; }
+/* Otras prendas: una tira fija al pie de la pantalla, que no corta la prenda que se está editando. */
+.chi-otras { grid-column: 1 / -1; position: sticky; bottom: 0; z-index: 6; display: flex; align-items: center; gap: 1.5rem; height: var(--tira); padding: 0 1.25rem; border-top: 1px solid var(--linea); background: #fff; }
+.chi-otras h2 { flex: none; font-size: 1rem; letter-spacing: 0; }
+.chi-otras ul { flex: 1; min-width: 0; display: flex; gap: 0.5rem; overflow-x: auto; scrollbar-width: none; }
+.chi-otras li { flex: 1 0 170px; max-width: 260px; }
+.chi-otras a { display: flex; align-items: center; gap: 0.6rem; height: 64px; font-weight: 600; font-size: 0.95rem; line-height: 1.2; }
+.chi-otras a:focus-visible { outline-offset: -3px; }
+.chi-otras img { flex: none; width: 52px; height: 60px; object-fit: cover; background: var(--papel); }
 .chi-otras a:hover span { text-decoration: underline; text-underline-offset: 0.25em; }
 
 @media (max-width: 860px) {
@@ -197,16 +208,31 @@ html:has(.chi) { scroll-behavior: smooth; }
   .chi-portada-prenda { grid-row: 3; justify-content: space-between; }
   .chi-grilla { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.75rem 0.75rem; }
   .chi-taller, .chi-precios, .chi-estudio { grid-template-columns: minmax(0, 1fr); }
-  .chi-visor { height: 54dvh; min-height: 320px; z-index: 5; }
+  .chi-visor { height: 46dvh; min-height: 0; z-index: 5; }
   .chi-vistas { bottom: 0.6rem; }
-  .chi-vistas button { padding: 0.5rem 0.7rem; font-size: 0.9rem; }
+  .chi-visor:has(.chi-fondos) .chi-lienzo { top: 44px; }
+  .chi-vistas button { padding: 0.5rem 0.75rem; font-size: 0.95rem; }
   .chi-fondos { left: 0.75rem; top: 0.75rem; }
-  .chi-fondos button { width: 24px; height: 24px; }
+  .chi-fondos { gap: 0.6rem; grid-auto-flow: column; }
+  .chi-fondos button { width: 28px; height: 28px; }
   .chi-panel { border-left: 0; padding: 1.5rem var(--margen) 2.5rem; background: #fff; }
   .chi-pie { flex-wrap: wrap; }
   .chi-pie p { flex-basis: 100%; }
-  .chi-cabecera { flex-wrap: wrap; gap: 0.25rem 1rem; }
-  .chi-cabecera nav { flex: 1 0 100%; justify-content: space-between; }
+  .chi-cabecera { flex-wrap: wrap; gap: 0 1rem; padding-block: 0.5rem 0; }
+  .chi-cabecera nav { flex: 1 0 100%; justify-content: space-between; gap: 0.75rem; }
+  .chi-firma img:first-child { width: 36px; height: 36px; }
+  .chi-logo { height: 24px; }
+  /* Los filtros pasan de costado: no empujan las prendas hacia abajo. */
+  .chi-catalogo-cabeza { gap: 0.75rem; margin-bottom: 1.25rem; }
+  .chi-catalogo-cabeza div { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(var(--margen) * -1); padding-inline: var(--margen); max-width: 100vw; scrollbar-width: none; }
+  .chi-grilla strong { font-size: 1rem; line-height: 1.25; }
+  .chi-precios li { grid-template-columns: minmax(0, 1fr) auto; gap: 0 1rem; }
+  .chi-precios li > .chi-enlace { grid-column: 1 / -1; justify-content: center; border: 2px solid var(--tinta); text-decoration: none; margin-top: 0.6rem; }
+  /* En el celular la prenda ya ocupa la parte de arriba: la tira va al final para no achicar los controles. */
+  .chi-otras { position: static; display: block; height: auto; padding: 1rem var(--margen) 1.25rem; }
+  .chi-otras ul { margin-top: 0.5rem; }
+  .chi-otras li { flex-basis: 190px; }
+  .chi-pestanas { position: sticky; top: 46dvh; z-index: 4; background: #fff; gap: 1.1rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   html:has(.chi) { scroll-behavior: auto; }
@@ -214,6 +240,90 @@ html:has(.chi) { scroll-behavior: smooth; }
 }
 
 /* ---------- estudio de indumentaria (iframe) ---------- */
-.chi-marco { display: block; width: 100%; height: calc(100dvh - 60px); min-height: 560px; border: 0; background: #f4f2ee; }
+.chi:has(.chi-marco) { display: flex; flex-direction: column; height: 100dvh; }
+.chi-principal-estudio { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.chi-marco { flex: 1; min-height: 0; display: block; width: 100%; border: 0; background: #f4f2ee; }
 .chi-aviso { background: #fde8da; padding: 0.75rem var(--margen); }
 .chi-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- 3D y publicación desde el estudio ---------- */
+.chi-dialogo { width: min(1180px, 96vw); max-width: none; height: min(860px, 94dvh); max-height: none; margin: auto; border: 2px solid var(--tinta); background: #fff; color: var(--tinta); overflow: hidden; }
+.chi-dialogo[open] { display: flex; flex-direction: column; }
+.chi-dialogo::backdrop { background: rgb(21 17 14 / 0.65); }
+.chi-dialogo > header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.75rem 1.25rem; border-bottom: 2px solid var(--tinta); }
+.chi-dialogo h2 { font-size: 1.35rem; }
+.chi-dialogo-cuerpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 430px); }
+.chi-dialogo-3d { display: flex; flex-direction: column; min-height: 0; background: #f7f7f7; }
+.chi-dialogo-3d .chi-visor { position: relative; flex: 1; height: auto; min-height: 0; }
+.chi-dialogo-3d .chi-opciones { padding: 0.75rem 1.25rem; border-top: 1px solid var(--linea); background: #fff; }
+.chi-dialogo-lado { overflow-y: auto; padding: 1.25rem; border-left: 1px solid var(--linea); display: grid; align-content: start; gap: 1rem; }
+.chi-dialogo-pie { position: sticky; bottom: -1.25rem; margin: 0 -1.25rem -1.25rem; padding: 0.9rem 1.25rem; background: #fff; border-top: 1px solid var(--linea); display: grid; gap: 0.6rem; }
+.chi-opciones { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.chi-opciones legend { font-weight: 700; }
+.chi-opciones label { display: flex; align-items: center; gap: 0.5rem; min-height: 44px; cursor: pointer; }
+.chi-opciones input, .chi-tilde input { width: 22px; height: 22px; flex: none; accent-color: var(--tinta); }
+.chi-error { background: #fde8da; padding: 0.7rem 0.9rem; font-weight: 600; }
+
+.chi-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.chi-campos > label:not(.chi-tilde) { display: grid; align-content: start; gap: 0.3rem; font-weight: 600; }
+.chi-campos :is(input:not([type='checkbox']), select, textarea) { width: 100%; min-height: 48px; border: 1px solid #8b9097; background: #fff; padding: 0.6rem 0.8rem; font-size: 1rem; font-weight: 500; }
+.chi :is(select, textarea):focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+.chi-campos > :is(.chi-campo-ancho, .chi-tilde, :first-child) { grid-column: 1 / -1; }
+.chi-tilde { display: flex; align-items: flex-start; gap: 0.75rem; padding: 0.4rem 0; cursor: pointer; }
+.chi-tilde strong { display: block; }
+.chi-tilde span { color: var(--suave); font-size: 0.95rem; }
+.chi-tilde strong { color: var(--tinta); font-size: 1rem; }
+
+/* ---------- panel de prendas ---------- */
+.chi-barra-admin { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.5rem var(--margen); background: var(--papel); border-bottom: 1px solid var(--linea); }
+@media (min-width: 861px) {
+  /* Cabecera, prenda y tira quedan quietas; sólo se desplaza el panel de edición. */
+  .chi:has(.chi-estudio) .chi-cabecera { position: sticky; top: 0; z-index: 7; height: 68px; }
+  .chi-estudio .chi-visor { top: 68px; }
+  .chi-barra-admin:has(+ .chi-estudio) { position: sticky; top: 68px; z-index: 7; height: 61px; }
+  .chi-barra-admin + .chi-estudio .chi-visor { top: 129px; height: calc(100dvh - 129px - var(--tira)); }
+}
+.chi-admin { max-width: 1120px; margin: 0 auto; padding: clamp(1.25rem, 4vw, 3rem) var(--margen) 6rem; }
+.chi-admin h1 { font-size: clamp(1.75rem, 4vw, 2.75rem); }
+.chi-admin-cabeza { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.chi-filas { margin-top: 1.5rem; border-top: 1px solid var(--linea); }
+.chi-filas li { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: center; gap: 1rem; padding: 0.75rem 0; border-bottom: 1px solid var(--linea); }
+.chi-filas img { width: 84px; height: auto; aspect-ratio: 800 / 920; object-fit: cover; background: var(--papel); }
+.chi-filas [data-oculta] img { opacity: 0.4; }
+.chi-fila-datos { display: grid; }
+.chi-fila-datos a { font-weight: 700; font-size: 1.1rem; text-underline-offset: 0.25em; }
+.chi-fila-datos a:hover { text-decoration: underline; }
+.chi-fila-datos small { color: var(--suave); font-size: 0.95rem; }
+.chi-fila-acciones { display: flex; gap: 0.4rem; }
+.chi-fila-acciones > :nth-last-child(-n + 2) { width: 44px; padding: 0; font-size: 1.15rem; }
+.chi-avisador { position: fixed; left: 50%; bottom: calc(1rem + env(safe-area-inset-bottom)); transform: translateX(-50%); width: max-content; max-width: 92vw; background: var(--tinta); color: var(--hueso); font-weight: 600; padding: 0.8rem 1.2rem; z-index: 20; }
+.chi-avisador:empty { display: none; }
+.chi-avisador[data-error] { background: #fde8da; color: var(--tinta); outline: 2px solid var(--tinta); }
+.chi-editar { display: grid; grid-template-columns: minmax(0, 320px) minmax(0, 1fr); gap: 2.5rem; align-items: start; margin-top: 1rem; }
+.chi-editar aside { display: grid; gap: 0.75rem; }
+.chi-editar-fotos { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+.chi-editar-fotos img { width: 100%; height: auto; background: var(--papel); }
+.chi-editar form { display: grid; gap: 1.5rem; }
+.chi-guardar { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; padding: 0.9rem 0; background: #fff; border-top: 1px solid var(--linea); }
+.chi .chi-peligro { border-color: #b3261e; color: #b3261e; }
+.chi .chi-peligro:hover:not(:disabled) { background: #b3261e; color: #fff; }
+
+@media (max-width: 860px) {
+  .chi-dialogo { width: 100vw; height: 100dvh; margin: 0; border: 0; }
+  .chi-dialogo > header { padding: 0.5rem var(--margen); }
+  .chi-dialogo-cuerpo { display: block; overflow-y: auto; }
+  .chi-dialogo-3d .chi-visor { flex: none; height: 48dvh; }
+  .chi-dialogo-3d .chi-opciones { padding-inline: var(--margen); }
+  .chi-dialogo-lado { overflow: visible; border-left: 0; padding-inline: var(--margen); }
+  .chi-dialogo-pie { bottom: 0; margin: 0 calc(var(--margen) * -1) -1.25rem; padding-inline: var(--margen); }
+  .chi-dialogo-pie .chi-boton { width: 100%; }
+  .chi-filas li { grid-template-columns: 72px minmax(0, 1fr); gap: 0.6rem 0.9rem; }
+  .chi-filas img { width: 72px; }
+  .chi-fila-acciones { grid-column: 1 / -1; }
+  .chi-fila-acciones > * { flex: 1 1 auto; padding-inline: 0.5rem; }
+  .chi-fila-acciones > :nth-last-child(-n + 2) { flex: 0 0 48px; }
+  .chi-editar { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  .chi-editar form { order: -1; }
+  .chi-guardar .chi-boton { width: 100%; }
+}
+@media (max-width: 520px) { .chi-campos { grid-template-columns: minmax(0, 1fr); } }

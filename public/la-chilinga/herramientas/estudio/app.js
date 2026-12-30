@@ -24,6 +24,7 @@ const LUGARES={pechoIzq:['Pecho izquierdo','left chest'],pechoDer:['Pecho derech
 const estadoDe=id=>({item:id,p:clone(ITEMS[id].p),zones:{},mat:ITEMS[id].mat,tex:1,bri:1,arr:1,stitch:'',showStitch:true,tab:TABLA_DE[id]||'',ta:'M',layers:[]});
 const bloqueNuevo=(n,c)=>({id:nid('b'),n,c,esc:'',num:'10',av:0,va:[{id:nid('v'),n:'Base',st:estadoDe('remera')}]});
 const docNuevo=()=>({v:2,n:'Proyecto sin título',ab:0,bl:[bloqueNuevo('Bloque 1','#145236')]});
+const CHICA=matchMedia('(max-width:760px)');
 let DOC=docNuevo(),ASSETS={},BL,ST,GEOM,SEL=null,ZONA='cuerpo',TAB='prenda',GRUPO='',FLOOR={},MEDIDAS={};
 const UI={vista:'foto',fondo:'studio',rotulos:true,cotas:{foto:false,plano:true},guias:false,margen:false,zoom:1};
 let HIST=[],FUT=[],pend=0;
@@ -71,7 +72,7 @@ function conTalle(g){const t=TABLAS[ST.tab],pe=g.cot.find(c=>c.l==='Pecho');if(!
 function ponerTalle(tab,ta){const a=GEOM.ppc;ST.tab=tab;ST.ta=TABLAS[tab]&&!TABLAS[tab].t.includes(ta)?'M':ta;build();const k=GEOM.ppc/a;if(k!==1)for(const l of ST.layers)if(l.type!=='tile'&&!l.zona)l.s=Math.round(Math.max(.05,Math.min(8,l.s*k))*1000)/1000}
 function sinTabla(){if(!ST.tab||!TABLAS[ST.tab].cm)return;ponerTalle('',ST.ta);toast('Cambió el calce: las medidas pasan a ser calculadas. La tabla se vuelve a elegir en Prenda')}
 /* Encuadre: recorta el aire alrededor de la prenda para que ocupe el lienzo. */
-function encuadrar(g){let m=0,y=999;for(const s of['F','B']){for(const q of g[s].parts)for(const t of q.d.matchAll(/[MLC]([^A-Za-z]+)/g)){const n=t[1].trim().split(/[ ,]+/).map(Number);for(let i=0;i+1<n.length;i+=2){m=Math.max(m,Math.abs(n[i]-CX));y=Math.min(y,n[i+1])}}}g.rx=Math.max(-SOB,Math.round(MED-m-64));g.y0=Math.max(0,Math.round(y-44));g.oxb=VW+GAP-2*g.rx;g.w=2*(VW-2*g.rx)+GAP}
+function encuadrar(g){let m=0,y=999;for(const s of['F','B']){for(const q of[...g[s].parts,...g[s].det.filter(d=>d.k==='rim')])for(const t of q.d.matchAll(/[MLC]([^A-Za-z]+)/g)){const n=t[1].trim().split(/[ ,]+/).map(Number);for(let i=0;i+1<n.length;i+=2){m=Math.max(m,Math.abs(n[i]-CX));y=Math.min(y,n[i+1])}}}g.rx=Math.max(-SOB,Math.round(MED-m-64));g.y0=Math.max(0,Math.round(y-44));g.oxb=VW+GAP-2*g.rx;g.w=2*(VW-2*g.rx)+GAP}
 const ppcDe=L=>GEOM.abajo&&L.y>GEOM.abajo.y-20?GEOM.abajo.ppc:GEOM.ppc;
 /* Ubicaciones: siguen a la prenda cuando cambian calce, manga o largo. w en cm. */
 function lugar(u){const G=GEOM,a=G.abajo||(G.Yc?G:null),ny=G.ny,W=G.W,top=!!ny,hood=ST.p.cap&&CONCAP.has(ST.p.cap)||ST.p.top&&CONCAP.has(ST.p.top.cap),bajo=G.abajo||!G.Yc?G.H:null,med=s=>{const t=G[s].top||100,b=G.h-70;return Math.round(t+(b-t)*(G.side?.72:.48))};
@@ -117,7 +118,7 @@ function tramaSVG(L,side,h,ex){const a=activo(L.aid);if(!a)return'';const e=GEOM
 const ARRUGAS={};let faltan=0;
 const altoArr=h=>h>900?1500:900,claveArr=(mat,h,bri)=>`${mat}|${altoArr(h)}|${Math.round(bri*10)}`;
 function arrugas(mat,h,bri){const k=claveArr(mat,h,bri);return ARRUGAS[k]||(ARRUGAS[k]={ok:null,lista:(async()=>{const H=altoArr(h),v=[];
-  for(const seed of[11,29]){const im=await cargar('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${VW+2*SOB}" height="${H}"><defs>${defsTela(mat,{bri}).replace('seed="11"',`seed="${seed}"`)}</defs><rect width="${VW+2*SOB}" height="${H}" fill="#888" filter="url(#arruga)"/></svg>`)),c=document.createElement('canvas');c.width=VW+2*SOB;c.height=H;c.getContext('2d').drawImage(im,0,0);v.push(c.toDataURL('image/webp',.85))}ARRUGAS[k].ok=v;return v})()})}
+  for(const seed of[11,29]){const im=await cargar('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${VW+2*SOB}" height="${H}"><defs>${defsTela(mat,{bri}).replace('seed="11"',`seed="${seed}"`)}</defs><rect width="${VW+2*SOB}" height="${H}" fill="#888" filter="url(#arruga)"/></svg>`)),c=document.createElement('canvas');c.width=VW+2*SOB;c.height=H;/* willReadFrequently: por procesador; algunas placas de video dejan manchas de color en este filtro */c.getContext('2d',{willReadFrequently:true}).drawImage(im,0,0);v.push(c.toDataURL('image/webp',1))}ARRUGAS[k].ok=v;return v})()})}
 function brillo(id,sh,bw){const o=(a,b)=>(a+(b-a)*Math.min(1,sh)).toFixed(3),f=(x,c,a,b)=>`<stop offset="${x}" stop-color="${c}" stop-opacity="${o(a,b)}"/>`;
   return`<linearGradient id="sh${id}" gradientUnits="userSpaceOnUse" x1="${MED-bw-20}" x2="${MED+bw+20}">${f(0,'#000',.07,.18)}${f(.2,'#fff',0,.03)}${f(.38,'#fff',.05,.34)}${f(.55,'#000',0,.03)}${f(.78,'#fff',.01,.18)}${f(1,'#000',.07,.18)}</linearGradient>`}
 const interiorColor=v=>{const q=v.parts.find(q=>q.z==='capucha')||v.parts.find(q=>q.z==='capellada')||v.parts.find(q=>q.main),c=zone(q?q.z:'cuerpo').c;return shade(c,lum(c)<.25?.18:-.22)};
@@ -129,10 +130,10 @@ function viewSVG(side,ox,o){const g=GEOM,v=g[side],foto=o.vista==='foto',m=MATS[
   const mascara=(id,z)=>`<mask id="${id}" maskUnits="userSpaceOnUse" x="${-SOB}" y="0" width="${VW+2*SOB}" height="${H}"><g${T}>${v.parts.map(q=>enPl(q,` fill="${!q.derived&&!q.hw&&(!z||q.z===z)?'#fff':'#000'}"`)).join('')}${v.det.filter(d=>['rim','cord','zip'].includes(d.k)).map(d=>enPl(d,` fill="none" stroke-linecap="round" stroke-width="${d.w||8}" stroke="${d.k==='rim'&&(!z||d.z===z)?'#fff':'#000'}"`)).join('')}</g></mask>`;
   if(ST.layers.length)s+=mascara('ms'+side);for(const z of new Set(ST.layers.map(l=>l.zona).filter(Boolean)))s+=mascara(`mz${side}-${zkey(z)}`,z);
   if(!foto&&o.margen&&g.ny){const w=2*g.ppc,k=(c,a)=>`<g${T} fill="none" stroke="${c}" stroke-width="${a}" stroke-linejoin="round">${solidas.filter(q=>!q.hw).map(q=>enPl(q)).join('')}</g>`;s+=k('#C8202B',w+2.4)+k('#fff',w)}
-  if(foto){const f=FLOOR[side];s+=`<ellipse id="fl${side}" cx="${MED}" cy="${f?f[0]:H-54}" rx="${f?f[1]:Math.min(280,bw*1.05)}" ry="14" fill="url(#floor)"/>`}
-  s+=`<g id="gv${side}"${foto?' filter="url(#drop)"':''}><g${T}${foto&&m.op<1?` opacity="${m.op}"`:''}>`;
+  if(foto&&!o.suelto){const f=FLOOR[side];s+=`<ellipse id="fl${side}" cx="${MED}" cy="${f?f[0]:H-54}" rx="${f?f[1]:Math.min(280,bw*1.05)}" ry="14" fill="url(#floor)"/>`}
+  s+=`<g id="gv${side}"${foto&&!o.suelto?' filter="url(#drop)"':''}><g${T}${foto&&m.op<1?` opacity="${m.op}"`:''}>`;
   const ic=interiorColor(v);
-  for(const q of v.parts){const z=q.derived?null:zone(q.z),pat=z&&z.pat?`<path d="${q.d}" fill="url(#pt-${zkey(q.z)})" pointer-events="none"/>`:'';
+  for(const q of v.parts){if(o.suelto&&q.derived)continue;const z=q.derived?null:zone(q.z),pat=z&&z.pat?`<path d="${q.d}" fill="url(#pt-${zkey(q.z)})" pointer-events="none"/>`:'';
     s+=`<g data-z="${q.derived?'':esc(q.z)}"${foto&&!q.hw?' filter="url(#inset)"':''}><path d="${q.d}" fill="${z?z.c:ic}"${foto?q.main||!z?'':` stroke="${lum(z.c)<.25?'rgba(255,255,255,.16)':'rgba(0,0,0,.16)'}" stroke-width="1"`:' stroke="#1d1d1d" stroke-width="1.4"'}/>${pat}${q.hw&&foto?`<path d="${q.d}" fill="url(#hwShine)" pointer-events="none"/>`:''}</g>`}
   for(const d of v.det){const tr=(c,w,x='')=>`<path d="${d.d}" fill="none" stroke="${c}" stroke-width="${w}"${x}/>`;
     if(foto&&m.gasta&&(d.k==='seam'||d.k==='stitch'))s+=tr('#fff',9,' stroke-opacity=".2" filter="url(#soft)"');
@@ -199,8 +200,8 @@ function render(){build();const box=$('#canvas'),ka=claveArr(ST.mat,GEOM.h,ST.br
   box.classList.toggle('chk',UI.fondo==='transp'&&UI.vista!=='plano');box.classList.toggle('plano',UI.vista==='plano');
   $$('#canvas>svg').forEach(s=>s.style.width=UI.zoom*100+'%');
   for(const id of['F','B']){const gv=$('#gv'+id),fl=$('#fl'+id);if(!gv||!fl)continue;try{const b=gv.firstElementChild.getBBox(),k=b.y+b.height+10,rx=Math.max(60,Math.min(300,b.width*.48));fl.setAttribute('cy',k);fl.setAttribute('rx',rx);FLOOR[id]=[k,rx]}catch(e){}}drawSel();updCm()}
-function drawSel(){const g=$('#selbox');if(!g)return;g.innerHTML='';const L=capa(SEL);if(!L||L.hide||L.type==='tile')return;const b=caja(L),s=L.s,ox=L.side==='B'?GEOM.oxb:0,x=b.x*s-6,y=b.y*s-6,w=b.w*s+12,h=b.h*s+12;
-  g.innerHTML=`<g transform="translate(${ox+L.x} ${L.y}) rotate(${L.r||0})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#F26A1B" stroke-width="2" stroke-dasharray="6 4" pointer-events="none"/><path d="M0 ${y}v-22" stroke="#F26A1B" stroke-width="2"/><circle data-h="r" cx="0" cy="${y-24}" r="8" fill="#fff" stroke="#F26A1B" stroke-width="2.5"/><rect data-h="s" x="${x+w-8}" y="${y+h-8}" width="16" height="16" rx="3" fill="#fff" stroke="#F26A1B" stroke-width="2.5"/></g>`}
+function drawSel(){const g=$('#selbox');if(!g)return;g.innerHTML='';const L=capa(SEL);if(!L||L.hide||L.type==='tile')return;const b=caja(L),s=L.s,ox=L.side==='B'?GEOM.oxb:0,sv=g.ownerSVGElement,/* las manijas miden lo mismo en pantalla aunque la prenda se vea chica */k=Math.max(1,sv.viewBox.baseVal.width/(sv.clientWidth||1)*(CHICA.matches?1.1:1)),x=b.x*s-6,y=b.y*s-6,w=b.w*s+12,h=b.h*s+12;
+  g.innerHTML=`<g transform="translate(${ox+L.x} ${L.y}) rotate(${L.r||0})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke="#F26A1B" stroke-width="${2*k}" stroke-dasharray="${6*k} ${4*k}" pointer-events="none"/><path d="M0 ${y}v${-22*k}" stroke="#F26A1B" stroke-width="${2*k}"/><circle data-h="r" cx="0" cy="${y-28*k}" r="${18*k}" fill="transparent"/><circle data-h="r" cx="0" cy="${y-24*k}" r="${8*k}" fill="#fff" stroke="#F26A1B" stroke-width="${2.5*k}"/><circle data-h="s" cx="${x+w+6*k}" cy="${y+h+6*k}" r="${18*k}" fill="transparent"/><rect data-h="s" x="${x+w-8*k}" y="${y+h-8*k}" width="${16*k}" height="${16*k}" rx="${3*k}" fill="#fff" stroke="#F26A1B" stroke-width="${2.5*k}"/></g>`}
 
 /* ---------- Paneles ---------- */
 function renderCat(){const q=sinTilde($('#q').value||''),re=REALES.filter(r=>!q||sinTilde(r.n+' a medias no').includes(q)),ab=$('#catlist details');$('#catlist').innerHTML=(re.length?`<details ${q||!ab||ab.open?'open':''}><summary>Hechas por A Medias No<small>${re.length}</small></summary><div class="items">${re.map(r=>`<button data-real="${r.id}">${r.n}</button>`).join('')}</div></details>`:'')+(CAT.map(([c,cl,list])=>{const it=list.filter(([,n,en])=>!q||sinTilde(n+' '+en+' '+cl).includes(q));if(!it.length)return'';
@@ -272,7 +273,7 @@ function updCm(){const L=capa(SEL);if(!L||!$('#lcm'))return;const[w,h]=medida(L)
 function renderInsp(){const a=document.activeElement,en=$('#insp').contains(a)&&a.attributes?[...a.attributes].find(x=>x.name.startsWith('data-')&&x.name!=='data-u'||x.name==='id'):null,y=$('.insp').scrollTop;
   $$('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===TAB));$('#insp').innerHTML=PANEL[TAB]();$('.insp').scrollTop=y;if(en)$(`#insp [${en.name}="${CSS.escape(en.value)}"]`)?.focus({preventScroll:true});updCm()}
 function renderBloques(){$('#bloques').innerHTML=`<div class="fila" role="group" aria-label="Bloques">${DOC.bl.map((b,i)=>`<button data-ib="${i}" aria-pressed="${i===DOC.ab}"><i style="background:${b.c}"></i>${esc(b.n)}</button>`).join('')}<button class="mas" data-a="blNuevo">Nuevo bloque</button></div><div class="fila va" role="group" aria-label="Variantes de ${esc(BL.n)}">${BL.va.map((v,i)=>`<button data-iv="${i}" aria-pressed="${i===BL.av}">${esc(v.n)}</button>`).join('')}<button class="mas" data-a="vaDup">Nueva variante</button><button class="mas" data-a="hoja">Hoja de contacto</button></div>`}
-function renderAll(){render();renderCat();renderBloques();renderInsp();botones();$('#title').textContent=DOC.n}
+function renderAll(){$('#catN').textContent=ITEMS[ST.item].n;render();renderCat();renderBloques();renderInsp();botones();$('#title').textContent=DOC.n}
 
 /* ---------- Cambios sobre el proyecto ---------- */
 function agregar(type,x={}){const claro=lum(zone('cuerpo').c)>.5,ink=claro?'#15110E':'#F0E8D8',b={id:nid('L'),type,side:'F',x:MED,y:300,s:1,r:0,op:1,clip:true,bl:'normal',tec:'dtf',u:'libre'};
@@ -300,17 +301,21 @@ const ACC={
  vaBase(){const[v]=BL.va.splice(BL.av,1);BL.va.unshift(v);BL.av=0;activar();cambio();toast('Ahora es la base del bloque')},
  aplicar,hoja(){abrirHoja()},
  nuevo(){if(!confirm('¿Empezar de cero? Se borran los bloques del proyecto. Los archivos de la biblioteca quedan.'))return;DOC=docNuevo();activar();cambio()},
+ catalogo(){catalogo()},
  abrir(){elegir('.json,.zip,application/json,application/zip',false,async([f])=>{try{await abrirArchivo(f)}catch(e){console.error(e);toast('Ese archivo no es un proyecto ni un pack de este estudio')}})},
  undo,redo,rotulos(b){UI.rotulos=!UI.rotulos;alternar(b,UI.rotulos)},cotas(b){const k=UI.vista==='foto'?'foto':'plano';UI.cotas[k]=!UI.cotas[k];alternar(b,UI.cotas[k])},guias(b){UI.guias=!UI.guias;alternar(b,UI.guias)},margen(b){UI.margen=!UI.margen;alternar(b,UI.margen);if(UI.margen&&UI.vista==='foto')toast('El margen de costura se ve en el plano')},
  zin(){zoom(1.2)},zout(){zoom(1/1.2)}};
 const alternar=(b,v)=>{b.setAttribute('aria-pressed',v);render()};
 const zoom=k=>{UI.zoom=Math.max(.5,Math.min(3,UI.zoom*k));$$('#canvas>svg').forEach(s=>s.style.width=UI.zoom*100+'%')};
+/* En el celular la prenda queda fija arriba: al cambiar de pestaña, el panel arranca justo debajo. */
+function alPanel(){if(!CHICA.matches)return;const c=$('.card').getBoundingClientRect(),y=$('.insp').getBoundingClientRect().top+scrollY-c.height-16;scrollTo({top:Math.max(0,y),behavior:'instant'})}
+function catalogo(si=!$('#catalogo').classList.contains('abierta')){$('#catalogo').classList.toggle('abierta',si);$('#catBtn').setAttribute('aria-expanded',si)}
 let toastT;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>e.classList.remove('on'),Math.max(2200,t.length*60))}
 
 /* ---------- Eventos ---------- */
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset,L=capa(SEL),z=ST.zones[ZONA]||zone(ZONA),lyr=fn=>{if(L){fn(L);cambio()}};
-  if(d.a)ACC[d.a](b);else if(d.item)setItem(d.item);else if(d.real)ponerReal(d.real);
-  else if(d.tab){TAB=d.tab;$('.insp').scrollTop=0;renderInsp()}
+  if(d.a)ACC[d.a](b);else if(d.item){setItem(d.item);catalogo(false)}else if(d.real){ponerReal(d.real);catalogo(false)}
+  else if(d.tab){TAB=d.tab;$('.insp').scrollTop=0;renderInsp();alPanel()}
   else if(d.grupo){GRUPO=d.grupo;renderInsp()}
   else if(d.tabla!==undefined){ponerTalle(d.tabla,ST.ta);cambio()}else if(d.talle){ponerTalle(ST.tab,d.talle);cambio()}
   else if(d.fit){sinTabla();Object.assign(ST.p,clone(FITS[d.fit][1]));if(!FITS[d.fit][1].sstyle&&FITS[d.fit][1].fit&&ST.p.sstyle==='drop')ST.p.sstyle='set';cambio()}

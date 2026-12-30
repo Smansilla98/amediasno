@@ -144,6 +144,17 @@ número, y descarga fotos, molde pintado y proyecto. No lee la base ni la sesió
 Los prototipos originales están en `/la-chilinga/herramientas/*.html`, con una política (CSP en `next.config.mjs`)
 que les impide hablar con el servidor.
 
+**Publicar y administrar.** Con la sesión del panel iniciada, el estudio muestra **Publicar**: se revisa la prenda en 3D,
+se le pone nombre y precio, y aparece en la colección. `/la-chilinga/editar` administra todas las prendas (también las
+que vienen en el código): datos, orden, ocultar, borrar o reabrir el diseño. Cualquier cuenta del panel puede hacerlo.
+
+- Tablas `showcase_items` (datos; lo que está en `null` se hereda del código) y `showcase_files` (fotos, estampas y
+  proyecto, en la base porque el disco de Railway se borra en cada deploy). Se leen en `lib/la-chilinga/publicadas.ts`,
+  se publican por `app/la-chilinga/publicar/route.ts` y se editan en `app/actions/showcase.ts`.
+- **Del 2D al 3D:** `estudio/modelo.js` elige el molde cosido que corresponde al corte y le pasa lo impreso en cm
+  (`moldeDe`). Si el corte no tiene molde, `lib/la-chilinga/volumen.ts` infla la silueta del dibujo.
+- El precio de la lista que no tiene prenda (short corto, calza, biker) sigue en `lib/la-chilinga/venta.ts`.
+
 `/la-chilinga/estudio` arma prendas desde cero, en 2D: calce, cuello, mangas, cierre, capucha, bolsillos, tela, colores y
 gráficos, con bloques (sedes) y variantes, hoja de contacto, plano en cm, ficha y prompt para Gemini.
 

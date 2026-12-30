@@ -101,3 +101,15 @@ from batch_orders bo
 join production_batches pb on pb.id = bo.batch_id
 join order_items oi on oi.order_id = bo.order_id
 where not exists (select 1 from supplier_batches sb where sb.batch_id = bo.batch_id and sb.order_id = bo.order_id);
+
+-- Colección pública de La Chilinga. Con `design`, una prenda publicada desde el estudio; sin él, los cambios
+-- sobre una prenda que viene en el código (lo que está en null se hereda).
+create table if not exists showcase_items (
+  slug text primary key, user_id text not null, name text, description text, price integer, price_note text,
+  size_table text, group_name text, fabric text, technique text, made boolean, visible boolean not null default true,
+  position integer, design jsonb, version text not null default '1',
+  created_at timestamp not null default now(), updated_at timestamp not null default now());
+-- Fotos, estampas y proyecto de cada prenda publicada. En la base porque el disco de Railway se borra en cada deploy.
+create table if not exists showcase_files (
+  slug text not null references showcase_items (slug) on delete cascade, name text not null,
+  mime text not null, data bytea not null, primary key (slug, name));

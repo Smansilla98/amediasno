@@ -1,4 +1,4 @@
-import type { Arte, Capa, Cara, Diseno, Fuente, Molde, Parte, PrendaId, Punto } from './tipos'
+import type { Arte, Capa, Cara, Diseno, Estampa, Fuente, Marco, Molde, Parte, PrendaId, Punto } from './tipos'
 import { PALETA } from './paleta'
 
 /**
@@ -23,7 +23,7 @@ const imagenes = new Map<string, Promise<HTMLImageElement | null>>()
 const listas = new Map<string, HTMLImageElement>()
 const tenidas = new Map<string, HTMLCanvasElement>()
 
-function cargar(src: string) {
+export function cargar(src: string) {
   let pedido = imagenes.get(src)
   if (!pedido) {
     pedido = new Promise((resolve) => {
@@ -45,6 +45,7 @@ export async function preparar(diseno: Diseno) {
     if (pieza.tipo === 'imagen') pedidos.push(cargar(pieza.src))
     else fuentes.add(FUENTES[pieza.fuente])
   }
+  for (const panel of [diseno.estampa?.cuerpo, diseno.estampa?.mangas]) for (const src of [panel?.frente, panel?.espalda]) if (src) pedidos.push(cargar(src))
   if (diseno.trama || diseno.capas.some((capa) => capa.tipo === 'cinta')) pedidos.push(cargar(MARCA.chilingo), cargar(MARCA.logotipo), ...MARCA.figuras.map(cargar))
   for (const fuente of fuentes) pedidos.push(document.fonts.load(`40px ${fuente}`))
   await Promise.all(pedidos)
@@ -430,6 +431,22 @@ function trama(c: C, p: Plano, diseno: Diseno) {
   c.restore()
 }
 
+/** Cuánto se estira la prenda cosida para llegar a las medidas del diseño. Los pantalones conservan su ancho. */
+export function escalaDe(molde: Molde, e: Estampa): Punto {
+  const p = plano(molde), entre = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v || 1))
+  return p.tipo === 'superior' ? [entre(e.ancho / p.axila[0], 0.85, 1.25), entre(e.largo / p.alto, 0.85, 1.25)] : [1, entre(e.largo / (p.alto - p.pe[1]), 0.8, 1.35)]
+}
+function estampa(c: C, p: Plano, e: Estampa, molde: Molde, cara: Cara) {
+  const poner = (src: string | undefined, m: Marco) => { const imagen = src && listas.get(src); if (imagen) c.drawImage(imagen, m.x, m.y, m.w, m.h) }
+  const [ex, ey] = escalaDe(molde, e), { cuerpo, mangas } = e
+  if (cuerpo) enCuerpo(c, p, () => { c.translate(0, p.alto); c.scale(p.tipo === 'superior' ? 1 / ex : p.pe[0] / e.ancho, -1 / ey); poner(cuerpo[cara], cuerpo) })
+  if (mangas && p.conMangas) {
+    // Se hace coincidir el eje de la manga dibujada con el de la manga del molde.
+    const [[sx, sy], [px, py]] = mangas.eje, largoDibujo = Math.hypot(px - sx, py - sy)
+    enManga(c, p, (largo, m) => { c.scale(largo / largoDibujo, 1 / ex); c.rotate(-Math.atan2(sy - py, (px - sx) * m)); c.translate(-sx * m, sy); c.scale(1, -1); poner(mangas[cara], mangas) })
+  }
+}
+
 /** Prepara el canvas y corre `dibujo` una vez por cara, ya en centímetros del molde. */
 function porCara(lienzo: HTMLCanvasElement, molde: Molde, ancho: number, dibujo: (c: C, p: Plano, cara: Cara) => void) {
   const w = molde.x1 - molde.x0, h = molde.y1 - molde.y0
@@ -456,6 +473,7 @@ export function pintar(lienzo: HTMLCanvasElement, molde: Molde, diseno: Diseno, 
     // Las cintas y los ribetes van cosidos arriba de la trama estampada.
     const encima = (capa: Capa) => capa.tipo === 'cinta' || capa.tipo === 'ranglan'
     for (const capa of diseno.capas) if (!encima(capa)) dibujarCapa(c, p, capa, cara)
+    if (diseno.estampa) estampa(c, p, diseno.estampa, molde, cara)
     if (diseno.trama) trama(c, p, diseno)
     for (const capa of diseno.capas) if (encima(capa)) dibujarCapa(c, p, capa, cara)
     terminaciones(c, p, diseno, cara)

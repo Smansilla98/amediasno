@@ -1,7 +1,8 @@
 'use client'
 
 import Image from 'next/image'
-import { BarChart3, Boxes, Download, Eye, EyeOff, Factory, FileSpreadsheet, Landmark, LayoutDashboard, LoaderCircle, Menu as MenuIcon, Plus, Receipt, Shirt, ShoppingBag, Truck, UserRound, Users, WalletCards, type LucideIcon } from 'lucide-react'
+import Link from 'next/link'
+import { BarChart3, Boxes, Download, Eye, EyeOff, Factory, FileSpreadsheet, Landmark, LayoutDashboard, LoaderCircle, Menu as MenuIcon, Palette, Plus, Receipt, Shirt, ShoppingBag, Truck, UserRound, Users, WalletCards, type LucideIcon } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import type { Workspace } from '@/app/actions/workspace'
 import { BatchDetail, BatchForm } from '@/components/app/forms/factory-modals'
@@ -78,6 +79,7 @@ function Shell() {
         </div>
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4" aria-label="Secciones">
           {groups.map((group) => <div key={group}><p className="px-3 pb-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">{group}</p><div className="space-y-0.5">{SECTIONS.filter((item) => item.group === group).map(navButton)}</div></div>)}
+          <Link href="/la-chilinga/editar" className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 outline-none transition hover:bg-slate-100 hover:text-slate-950 focus-visible:ring-2 focus-visible:ring-slate-950"><Palette className="size-[17px] shrink-0" />Colección La Chilinga</Link>
         </nav>
         <div className="shrink-0 border-t border-slate-100 p-3">
           <button onClick={() => go('cuenta')} aria-current={section === 'cuenta' ? 'page' : undefined} className={cn('flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left outline-none transition hover:bg-slate-100 focus-visible:ring-2 focus-visible:ring-slate-950', section === 'cuenta' && 'bg-slate-100')}>
@@ -138,6 +140,7 @@ function MoreSheet() {
     <Modal open onClose={close} title="Más" size="sm">
       <div className="grid grid-cols-3 gap-2">
         {rest.map((item) => <button key={item.id} onClick={() => { close(); go(item.id) }} className={cn('flex flex-col items-center gap-2 rounded-2xl border px-2 py-4 text-center text-xs font-semibold outline-none transition active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-950', section === item.id ? 'border-slate-950 bg-slate-950 text-white' : 'border-slate-200 text-slate-700')}><item.icon className="size-5" />{item.label}</button>)}
+        <Link href="/la-chilinga/editar" className="flex flex-col items-center gap-2 rounded-2xl border border-slate-200 px-2 py-4 text-center text-xs font-semibold text-slate-700 outline-none transition active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-slate-950"><Palette className="size-5" />La Chilinga</Link>
       </div>
       <h3 className="mb-2 mt-6 text-[11px] font-bold uppercase tracking-[0.14em] text-slate-400">Cargar</h3>
       <div className="grid grid-cols-2 gap-2">

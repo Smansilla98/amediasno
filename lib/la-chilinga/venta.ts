@@ -15,6 +15,7 @@ export const TALLES = {
   top: { columnas: ['Ancho', 'Largo'], filas: escala(CINCO, [46, 2], [40, 2]), nota: `${PLANA} El largo va del escote al ruedo, por el centro.` },
   numerico: { columnas: ['Equivale a'], filas: [['S', '34 y 36'], ['M', '38 y 40'], ['L', '42 y 44'], ['XL', '46 y 48'], ['2XL', '50 y 52']], nota: 'Según el talle numérico que usás.' },
 } satisfies Record<string, Tabla>
+export type ClaveTabla = keyof typeof TALLES
 
 export type Linea = { nombre: string; precio?: number; nota?: string; tabla?: keyof typeof TALLES; slug?: string }
 /** Lo que se vende hoy. Sin `precio`, se consulta. */

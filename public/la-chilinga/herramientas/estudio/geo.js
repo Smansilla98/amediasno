@@ -26,6 +26,8 @@ function buttons(v,x,y0,y1,n,r=6){for(let i=0;i<n;i++){const y=n>1?y0+(y1-y0)*i/
 function zipper(v,y0,y1,x=0){P(v,'cierre',rect(x-4,y0,x+4,y1),{hw:1});D(v,'zip',`M${CX+x} ${y0+4}V${y1-2}`);P(v,'cierre',rr(CX+x-6,y0+6,12,26,4),{hw:1})}
 
 const PPC_ARRIBA=156/27,PPC_ABAJO=152/20;
+/* Bocas de la prenda (cuello, ruedo, puños, cintura): por ahí la tela no se cierra al armar el volumen en 3D. */
+const boca=(x0,y0,x1,y1)=>[[x0,y0],[x1,y0],[x1,y1],[x0,y1]],bocas=(l,...m)=>m.flatMap(q=>[q,q.map(([x,y])=>[-x,y])]).concat(l);
 /* Cota del plano técnico: de `a` a `b` (relativos al eje), ya medida en cm. */
 const cota=(side,a,b,l,ppc)=>({side,a:[CX+a[0],a[1]],b:[CX+b[0],b[1]],l,cm:Math.round(Math.hypot(a[0]-b[0],a[1]-b[1])/ppc*2)/2});
 function broches(v,x,y0,y1,n){for(let i=0;i<n;i++){const y=y0+(y1-y0)*i/Math.max(1,n-1);P(v,'botones',circ(CX+x,y,7),{hw:1});D(v,'line',circ(CX+x,y,3.4),{o:.45})}}
@@ -71,7 +73,7 @@ function genTop(p,oy=0){
       const R=rag?[S(nw,ny),[nw+(W-nw)*.5,ny+9],sp,S(...add(sp,dir,34)),S(...E1),S(...E2),S(...A)]:[S(...Sp),S(...E1),S(...E2),S(...A),[Sp[0]-12,(Sp[1]+A[1])/2+6]];
       if(p.sstyle==='puff'){const q=(t,k)=>add(add(Sp,dir,L*t),pp,k),i2=(t,k)=>add(add(E2,dir,-L*t),pp,k);both(v,'mangas',[S(...Sp),q(.12,-26),q(.5,-34),q(.86,-22),S(...E1),S(...E2),i2(.12,22),i2(.4,18),S(...A),[Sp[0]-12,(Sp[1]+A[1])/2+6]]);for(const t of[.3,.5,.7])bothF(v,[q(.05,10+t*40),q(.2,10+t*46)],4)}
       else both(v,'mangas',R);
-      if(!back){const c=add(add(sp,dir,Math.min(L*.5,120)),pp,cw*.62);manga={x:c[0],y:c[1],ang:ang*180/Math.PI,L,cw}}
+      if(!back){const c=add(add(sp,dir,Math.min(L*.5,120)),pp,cw*.62);manga={x:c[0],y:c[1],ang:ang*180/Math.PI,L,cw,eje:[sp.slice(0,2),lerp(E1,E2,.5)],boca:[add(E1,dir,-2),add(E1,dir,14),add(E2,dir,14),add(E2,dir,-2)]}}
       const ch=p.cuff==='rib'?30:p.cuff==='elastic'?20:p.cuff==='button'?34:p.cuff==='rolled'?28:0;
       if(ch)both(v,'puños',[S(...add(E1,dir,-ch)),S(...E1),S(...E2),S(...add(E2,dir,-ch))]);else if(p.cuff!=='raw')bothD(v,'stitch',[S(...add(E1,dir,-12)),S(...add(E2,dir,-12))]);
       if(p.cuff==='rolled')bothD(v,'line',[S(...add(E1,dir,-15)),S(...add(E2,dir,-13))],{o:.35});
@@ -141,7 +143,7 @@ function genTop(p,oy=0){
     if(!back)bothF(v,[[nw+10,ny+24],[nw+30,ny+60],[nw+38,ny+96]],4);
     out[side].bodyW=hx;out[side].top=p.hood?ny-130:ny-48;
   }
-  out.W=W;out.H=H;out.ny=ny;out.hx=hx;out.rh=rh;out.manga=manga;
+  out.W=W;out.H=H;out.ny=ny;out.hx=hx;out.rh=rh;out.manga=manga;out.abre=[boca(-hx,H-2,hx,H+14)];if(!p.hood)out.abre.push([[-nw,ny-14],[nw,ny-14],[nw,ny],[0,ny+fd],[-nw,ny]]);if(manga)out.abre=bocas(out.abre,manga.boca);
   const e=PPC_ARRIBA;out.cot=[cota('F',[-A[0],A[1]+26],[A[0],A[1]+26],'Pecho',e),cota('F',[hx+34,ny],[hx+34,H],'Largo',e),cota('F',[-hx,H+30],[hx,H+30],'Ruedo',e),cota('B',[-Sp[0],Sp[1]-34],[Sp[0],Sp[1]-34],'Hombros',e),cota('B',[-nw,ny-(p.hood?150:62)],[nw,ny-(p.hood?150:62)],'Cuello',e)];
   if(manga){const d=[Math.sin(manga.ang*Math.PI/180),Math.cos(manga.ang*Math.PI/180)],a=[Sp[0]+16*d[1],Sp[1]-16*d[0]];out.cot.push(cota('B',a,add(a,d,manga.L),'Manga',e))}
   return out}
@@ -183,7 +185,7 @@ function genBottom(p,Y0=130,opt={}){
     bothF(v,[[Ix+18,Yc+24],[Ix+34,Yc+60],[Ix+40,Yc+96]],6);
     if(LL>300){const ky=Yc+LL*.5;bothF(v,[[Ix+10,ky],[(Ix+Ox)/2,ky+14],[Ox-10,ky-4]],5);bothF(v,[[Ix+8,hy-60],[(Ix+Ox)/2,hy-44],[Ox-6,hy-62]],5)}
     v.bodyW=Ox;v.top=Y0-20}
-  out.Ox=Ox;out.Ix=Ix;const e=PPC_ABAJO;out.cot=[cota('F',[-Ww,Y0-22],[Ww,Y0-22],'Cintura',e),cota('F',[Ox+34,Y0],[Ox+34,hy],'Largo',e),cota('B',[0,Y0],[0,Yc],'Tiro',e),cota('B',[8,Yc],[8,hy],'Entrepierna',e),cota('F',[Ix,hy+26],[Ox,hy+26],'Botamanga',e)];return out}
+  out.Ox=Ox;out.Ix=Ix;out.abre=bocas([boca(-Ww,Y0-14,Ww,Y0+2)],boca(Ix,hy-2,Ox,hy+14));const e=PPC_ABAJO;out.cot=[cota('F',[-Ww,Y0-22],[Ww,Y0-22],'Cintura',e),cota('F',[Ox+34,Y0],[Ox+34,hy],'Largo',e),cota('B',[0,Y0],[0,Yc],'Tiro',e),cota('B',[8,Yc],[8,hy],'Entrepierna',e),cota('F',[Ix,hy+26],[Ox,hy+26],'Botamanga',e)];return out}
 function genBrief(p,Y0=150,opt={}){const Ww=opt.Ww||150,out={F:view(),B:view(),h:Y0+330,ppc:Ww/20,Ww,Y0};
   for(const side of['F','B']){const v=out[side],back=side==='B',cut=p.cut==='high'?40:0;
     const R=back?[S(0,Y0),S(Ww,Y0),S(Ww+4,Y0+50-cut*.5),[Ww-14,Y0+170-cut],[64,Y0+228],S(38,Y0+244),S(0,Y0+244)]:[S(0,Y0),S(Ww,Y0),S(Ww+4,Y0+48-cut*.5),[Ww-40,Y0+126-cut],[76,Y0+178],S(36,Y0+214),S(0,Y0+214)];
@@ -200,7 +202,7 @@ function genSkirt(p,Y0=130,opt={}){const Ww=opt.Ww||140,fl={pencil:6,straight:20
     if(p.skort&&side==='F')D(v,'seam',open(ab([S(-Ww+10,Y0+wb),[-10,Y0+200],S(Ww*.6+fl*.6,hem+4)])));
     if(side==='B')D(v,'seam',`M${CX} ${Y0+wb}V${hem+10}`);
     bothF(v,[[Ww*.3,Y0+140],[Ww*.36+fl*.3,hem-80],[Ww*.4+fl*.4,hem]],6);v.bodyW=Ww+fl;v.top=Y0-20}
-  return out}
+  out.abre=[boca(-Ww,Y0-14,Ww,Y0+2),boca(-Ww-fl,hem-2,Ww+fl,hem+22)];return out}
 
 /* ---------- Íntimos y baño ---------- */
 function genBra(p,Yb=330){const Wb=136,out={F:view(),B:view(),h:Yb+90,ppc:Wb/17};
@@ -271,9 +273,9 @@ function genAcc(p){const t=p.type,out={F:view(),B:view(),h:720,ppc:5};const F_=o
   else if(t==='fanny'){same((v,back)=>{P(v,'correa',rect(-300,380,300,410));P(v,'cuerpo',closed([[150,346],[300,326],[450,346],[476,410],[440,466],[300,478],[160,466],[124,410]]),{main:1});
       if(!back){D(v,'zip',open([[160,372],[300,354],[440,372]]),{z:'cierre',w:5});P(v,'cierre',rr(420,364,12,26,4),{hw:1})}P(v,'hebilla',rr(40,374,40,42,6),{hw:1});v.bodyW=300;v.top=300})}
   else if(t==='scarf'){same((v)=>{P(v,'cuerpo',rect(-90,80,90,680),{main:1});for(let x=-86;x<=86;x+=8){D(v,'line',`M${CX+x} 680v34`,{z:'cuerpo',w:3,solid:1});D(v,'line',`M${CX+x} 80v-34`,{z:'cuerpo',w:3,solid:1})}v.bodyW=90;v.top=30})}
-  else if(t==='gloves'){same((v,back)=>{const f=[[-96,190,44,190],[-46,160,46,220],[4,170,46,210],[54,200,42,180]];for(const q of f)P(v,'cuerpo',rr(CX+q[0],q[1],q[2],q[3]+60,22),{main:1});
-      P(v,'cuerpo',rr(CX-100,330,196,220,46),{main:1});P(v,'cuerpo',closed([S(CX+90,420),[CX+150,380],[CX+176,330],[CX+196,350],[CX+170,430],S(CX+96,500)]));
-      P(v,'puño',rr(CX-96,520,188,110,20));for(let x=-86;x<=84;x+=10)D(v,'line',`M${CX+x} 530v94`,{o:.2});v.bodyW=200;v.top=140})}
+  else if(t==='gloves'){same((v,back)=>{const e=back?-1:1,X=(x,w)=>CX+(back?-x-w:x),f=[[-96,190,44,190],[-46,160,46,220],[4,170,46,210],[54,200,42,180]];for(const q of f)P(v,'cuerpo',rr(X(q[0],q[2]),q[1],q[2],q[3]+60,22),{main:1});
+      P(v,'cuerpo',rr(X(-100,196),330,196,220,46),{main:1});P(v,'cuerpo',closed([S(CX+e*90,420),[CX+e*150,380],[CX+e*176,330],[CX+e*196,350],[CX+e*170,430],S(CX+e*96,500)]));
+      P(v,'puño',rr(X(-96,188),520,188,110,20));for(let x=-86;x<=84;x+=10)D(v,'line',`M${CX+e*x} 530v94`,{o:.2});v.bodyW=200;v.top=140})}
   else if(t==='apron'){same((v,back)=>{P(v,'cuerpo',sym([S(0,150),S(95,150),[108,262],S(165,330),S(170,700),S(0,700)]),{main:1});D(v,'rim',`M210 152C220 40 380 40 390 152`,{z:'tiras',w:16});
       for(const m of[1,-1])D(v,'rim',open(ab([S(m*165,338),[m*220,360],S(m*250,450)])),{z:'tiras',w:14});if(!back){P(v,'bolsillo',rr(190,440,220,120,6));D(v,'stitch','M300 444V556')}v.bodyW=170;v.top=40})}
   return out}
@@ -282,7 +284,7 @@ function genAcc(p){const t=p.type,out={F:view(),B:view(),h:720,ppc:5};const F_=o
 function translateD(d,dy){ // desplaza un path absoluto en Y
   return d.replace(/([MLC])([^MLCZHVa]+)/g,(m,c,args)=>{const n=args.trim().split(/[ ,]+/).map(Number);for(let i=1;i<n.length;i+=2)n[i]=r1(n[i]+dy);return c+n.join(' ')}).replace(/V(-?[\d.]+)/g,(m,y)=>'V'+r1(+y+dy))}
 function shiftView(v,dy){const f=x=>({...x,d:translateD(x.d,dy)});return{...v,parts:v.parts.map(f),det:v.det.map(f),folds:v.folds.map(f),top:(v.top||0)+dy}}
-function merge(a,b){for(const s of['F','B']){a[s].parts.push(...b[s].parts);a[s].det.push(...b[s].det);a[s].folds.push(...b[s].folds);a[s].bodyW=Math.max(a[s].bodyW||0,b[s].bodyW||0)}a.h=Math.max(a.h,b.h);a.cot=[...(a.cot||[]),...(b.cot||[])];return a}
+function merge(a,b){for(const s of['F','B']){a[s].parts.push(...b[s].parts);a[s].det.push(...b[s].det);a[s].folds.push(...b[s].folds);a[s].bodyW=Math.max(a[s].bodyW||0,b[s].bodyW||0)}a.h=Math.max(a.h,b.h);a.cot=[...(a.cot||[]),...(b.cot||[])];a.abre=[...(a.abre||[]),...(b.abre||[])];return a}
 
 function generate(g,p){
   switch(g){

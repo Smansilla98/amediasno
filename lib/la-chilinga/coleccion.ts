@@ -1,6 +1,7 @@
 import type { Arte, Capa, Diseno, Parte, PrendaId } from './tipos'
 import { PALETA } from './paleta'
 import { MARCA } from './pintar'
+import type { ClaveTabla } from './venta'
 
 const { celeste, naranja, verde, hueso, tinta, rojo, botella, azul } = PALETA
 
@@ -16,7 +17,26 @@ export type Producto = {
   variantes: Variante[]
   /** Prenda que A Medias No ya fabrica; las demás son propuestas. */
   hecha?: boolean
+  /** Lo que sigue lo completa `publicadas.ts` con lo que se editó en el panel. */
+  precio?: number
+  nota?: string
+  tabla?: ClaveTabla
+  grupo?: string
+  /** Nombre del corte, para las que se dibujaron en el estudio. */
+  tipo?: string
+  /** Si está, se publicó desde el estudio y sus fotos salen de la base. */
+  version?: string
 }
+export const fotoDe = (p: Pick<Producto, 'slug' | 'version'>, vista: 'tres' | 'frente' | 'espalda') => (p.version ? `/la-chilinga/publicadas/${p.slug}/${vista}?v=${p.version}` : `/la-chilinga/fotos/${p.slug}-${vista}.webp`)
+
+export const GRUPOS: { nombre: string; prendas: PrendaId[] }[] = [
+  { nombre: 'Camisetas', prendas: ['camiseta', 'musculosa', 'top'] },
+  { nombre: 'Buzos', prendas: ['buzo', 'hoodie'] },
+  { nombre: 'Camperas', prendas: ['campera', 'impermeable'] },
+  { nombre: 'Shorts y pantalones', prendas: ['short', 'pantalon', 'recto'] },
+  { nombre: 'Más prendas', prendas: [] },
+]
+export const grupoDe = (p: Producto) => p.grupo ?? GRUPOS.find((g) => g.prendas.includes(p.prenda))!.nombre
 
 const marca = (n: string) => `/la-chilinga/marca/${n}.webp`
 let n = 0
@@ -160,8 +180,6 @@ export const COLECCION: Producto[] = [
     variantes: [variante('Franjas', 'musculosa', { cuerpo: celeste, cuello: hueso, ribete: hueso }, [{ tipo: 'rayas', colores: [celeste, naranja, verde], ancho: 5.2 }], [sello('blanco-negro', 9.5, 49, 7), logotipo('espalda', 0, 57, 15, tinta)], { trama: { ...tambores(celeste), opacidad: 0.12 } })],
   },
 ]
-
-export const productoPorSlug = (slug: string) => COLECCION.find((producto) => producto.slug === slug)
 
 /** Qué partes tienen color propio en cada prenda. */
 export const PARTES_DE: Record<PrendaId, Parte[]> = {

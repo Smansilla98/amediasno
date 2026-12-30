@@ -2,9 +2,10 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { DRACOLoader } from 'three/examples/jsm/loaders/DRACOLoader.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
-import { ALTO_RELIEVE, colorDe, pintar, pintarRelieve, preparar, sectorDe } from './pintar'
+import { ALTO_RELIEVE, colorDe, escalaDe, pintar, pintarRelieve, preparar, sectorDe } from './pintar'
 import type { Diseno, Molde, Parte, PrendaId } from './tipos'
 import { MOLDES } from './moldes'
+import { armarVolumen } from './volumen'
 
 export type Vista = 'frente' | 'espalda' | 'lateral' | 'tresCuartos'
 const ANGULOS: Record<Vista, number> = { frente: 0, tresCuartos: -0.62, lateral: Math.PI / 2, espalda: Math.PI }
@@ -101,6 +102,13 @@ function estudio(renderer: THREE.WebGLRenderer) {
   pmrem.dispose()
   escena.traverse((objeto) => { const malla = objeto as THREE.Mesh; if (malla.isMesh) { malla.geometry.dispose(); (malla.material as THREE.Material).dispose() } })
   return mapa
+}
+
+function soltarVolumen(objeto: THREE.Object3D) {
+  const malla = objeto as THREE.Mesh
+  if (!malla.isMesh) return
+  const material = malla.material as THREE.MeshPhysicalMaterial
+  malla.geometry.dispose(); material.map?.dispose(); material.dispose()
 }
 
 export class Escena {
@@ -204,6 +212,15 @@ export class Escena {
   /** Muestra un diseño. Si llega otro mientras carga, gana el último. Devuelve false si quedó viejo. */
   async mostrar(diseno: Diseno) {
     const turno = ++this.turno
+    if (diseno.dibujo) {
+      const volumen = await armarVolumen(diseno.dibujo, this.renderer.capabilities.getMaxAnisotropy())
+      if (turno !== this.turno || !this.viva) { volumen.traverse(soltarVolumen); return false }
+      this.diseno = diseno
+      this.vaciar(); this.prenda = undefined
+      this.volumen = volumen
+      this.centrar(volumen)
+      return true
+    }
     const [modelo] = await Promise.all([cargarModelo(diseno.prenda), preparar(diseno)])
     if (turno !== this.turno || !this.viva) return false
     this.diseno = diseno
@@ -211,15 +228,26 @@ export class Escena {
     pintar(this.lienzo, MOLDES[diseno.prenda], diseno, this.resolucion)
     this.textura.needsUpdate = true
     this.tenir(diseno)
+    // La prenda cosida es talle M: se estira hasta las medidas del diseño que lleva impreso.
+    const [ex, ey] = diseno.estampa ? escalaDe(MOLDES[diseno.prenda], diseno.estampa) : [1, 1]
+    const copia = this.raiz.children[0]
+    if (copia && (Math.abs(copia.scale.x - ex) > 0.001 || Math.abs(copia.scale.y - ey) > 0.001)) { copia.position.set(0, 0, 0); copia.scale.set(ex, ey, ex); this.centrar(copia) }
     this.sucio = true
     return true
   }
 
-  private montar(prenda: PrendaId, modelo: THREE.Group) {
-    this.prenda = prenda
+  private volumen?: THREE.Object3D
+  private vaciar() {
     this.raiz.clear()
+    this.volumen?.traverse(soltarVolumen)
+    this.volumen = undefined
     for (const material of this.materiales.values()) material.dispose()
     this.materiales.clear()
+  }
+
+  private montar(prenda: PrendaId, modelo: THREE.Group) {
+    this.prenda = prenda
+    this.vaciar()
     // Cada prenda tiene otra proporción de molde: la textura se vuelve a subir con el tamaño nuevo.
     this.textura.dispose()
     this.textura = this.nuevaTextura()
@@ -262,10 +290,16 @@ export class Escena {
       malla.material = material
       malla.castShadow = malla.receiveShadow = true
     })
+    this.centrar(copia)
+  }
+
+  /** Pone el objeto en el centro, con su sombra y el encuadre a medida. */
+  private centrar(copia: THREE.Object3D) {
+    copia.updateMatrixWorld(true)
     const caja = new THREE.Box3().setFromObject(copia)
     caja.getSize(this.medida)
     copia.position.sub(caja.getCenter(new THREE.Vector3()))
-    this.raiz.add(copia)
+    if (copia.parent !== this.raiz) this.raiz.add(copia)
     this.sombra.position.y = -this.medida.y / 2 - 0.045
     this.sombra.scale.set(this.medida.x * 1.25, 0.62, 1)
     this.encuadrar()
@@ -363,10 +397,10 @@ export class Escena {
     return golpe.uv ? sectorDe(MOLDES[this.prenda], golpe.uv.x, 1 - golpe.uv.y) : 'cuerpo'
   }
 
-  /** Foto en PNG: las vistas pedidas, una al lado de la otra. `actual` es el ángulo que se está mirando. */
-  async foto(vistas: (Vista | 'actual')[], fondo: string | null, alto = 2000): Promise<Blob> {
+  /** Foto: las vistas pedidas, una al lado de la otra. `actual` es el ángulo que se está mirando. Sin `ancho`, el que pida la prenda. */
+  async foto(vistas: (Vista | 'actual')[], fondo: string | null, { alto = 2000, ancho: fijo, tipo = 'image/png' }: { alto?: number; ancho?: number; tipo?: string } = {}): Promise<Blob> {
     const posicion = this.camara.position.clone(), aspecto = this.camara.aspect, zoom = this.zoom()
-    const ancho = Math.round(alto * Math.max(0.62, Math.min(1.1, (this.medida.x * 1.16) / (this.medida.y * 1.2))))
+    const ancho = fijo ?? Math.round(alto * Math.max(0.62, Math.min(1.1, (this.medida.x * 1.16) / (this.medida.y * 1.2))))
     const salida = document.createElement('canvas')
     salida.width = ancho * vistas.length; salida.height = alto
     const c = salida.getContext('2d')!
@@ -382,7 +416,7 @@ export class Escena {
     this.camara.aspect = aspecto; this.camara.updateProjectionMatrix()
     this.medir()
     this.camara.position.copy(posicion); this.sucio = true
-    return new Promise((resolve, reject) => salida.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No se pudo armar la imagen'))), 'image/png'))
+    return new Promise((resolve, reject) => salida.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('No se pudo armar la imagen'))), tipo, 0.88))
   }
 
   /** El molde pintado, frente y espalda, recortado por la línea de corte. */
@@ -411,6 +445,7 @@ export class Escena {
     this.controles.dispose()
     for (const material of this.materiales.values()) { material.normalMap?.dispose(); material.dispose() }
     for (const textura of this.relieves.values()) textura.dispose()
+    this.volumen?.traverse(soltarVolumen)
     this.textura.dispose()
     this.confeccion?.dispose()
     this.escena.environment?.dispose()

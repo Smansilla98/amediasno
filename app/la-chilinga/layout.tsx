@@ -3,6 +3,7 @@ import localFont from 'next/font/local'
 import Image from 'next/image'
 import Link from 'next/link'
 import { PALETA } from '@/lib/la-chilinga/paleta'
+import { esAdmin } from '@/lib/la-chilinga/publicadas'
 import './la-chilinga.css'
 
 const archivo = localFont({ src: '../../public/la-chilinga/fuentes/archivo.woff2', weight: '400 800', variable: '--letra', declarations: [{ prop: 'font-stretch', value: '62% 125%' }], display: 'swap' })
@@ -14,8 +15,8 @@ export const metadata: Metadata = {
 }
 export const viewport: Viewport = { themeColor: PALETA.celeste, colorScheme: 'light' }
 
-/** Sección pública: no lee la sesión ni la base, así que se sirve estática y no expone datos del negocio. */
-export default function Layout({ children }: { children: React.ReactNode }) {
+/** Sección pública. Lee la base sólo para la colección publicada, y la sesión para ofrecerle el panel a quien administra. */
+export default async function Layout({ children }: { children: React.ReactNode }) {
   return (
     <div className={`${archivo.variable} chi`}>
       <a href="#contenido" className="chi-saltar">Ir al contenido</a>
@@ -24,8 +25,8 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         <nav aria-label="Principal">
           <Link href="/la-chilinga#coleccion">Colección</Link>
           <Link href="/la-chilinga#precios">Precios</Link>
-          <Link href="/la-chilinga/camiseta-87">Diseñar</Link>
           <Link href="/la-chilinga/estudio">Estudio</Link>
+          {(await esAdmin()) && <Link href="/la-chilinga/editar">Administrar</Link>}
         </nav>
       </header>
       {children}

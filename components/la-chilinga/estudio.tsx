@@ -1,9 +1,10 @@
 'use client'
 
-import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from 'react'
+import { Otras, type Hermana } from '@/components/la-chilinga/otras'
 import { Pedido } from '@/components/la-chilinga/pedido'
-import { COLECCION, PARTES_DE, productoPorSlug } from '@/lib/la-chilinga/coleccion'
+import { VISTAS } from '@/components/la-chilinga/visor'
+import { PARTES_DE, fotoDe, type Producto } from '@/lib/la-chilinga/coleccion'
 import { PALETA } from '@/lib/la-chilinga/paleta'
 import type { Escena, Vista } from '@/lib/la-chilinga/escena'
 import { MOLDES } from '@/lib/la-chilinga/moldes'
@@ -13,7 +14,6 @@ import { PARTES, PRENDAS, type Arte, type Capa, type Cara, type Diseno, type Fue
 
 const LETRAS: { fuente: Fuente; nombre: string }[] = [{ fuente: 'piojos', nombre: 'Los Piojos' }, { fuente: 'bajada', nombre: 'Cartel' }, { fuente: 'espalda', nombre: 'Números Chilinga' }]
 const esNumero = (a: Arte) => a.tipo === 'texto' && /^\d+$/.test(a.texto)
-const VISTAS: [Vista, string][] = [['frente', 'Frente'], ['tresCuartos', '3/4'], ['lateral', 'Costado'], ['espalda', 'Espalda']]
 const FONDOS = ['#F4F5F6', '#FFFFFF', PALETA.celeste, PALETA.naranja, PALETA.verde, PALETA.hueso, '#3A3C41']
 const TINTES = [PALETA.celeste, PALETA.naranja, PALETA.verde, PALETA.hueso, PALETA.tinta, PALETA.rojo, PALETA.botella, PALETA.azul, '#FFFFFF', '#8D9196', '#1F2A56', '#F2C230']
 const { celeste, naranja, verde, hueso } = PALETA
@@ -101,8 +101,8 @@ function Paleta({ valor, onChange, etiqueta }: { valor: string; onChange: (color
 
 type Pestana = 'colores' | 'dibujo' | 'logos' | 'descargar'
 
-export function Estudio({ slug }: { slug: string }) {
-  const producto = productoPorSlug(slug)!
+export function Estudio({ producto, hermanas }: { producto: Producto; hermanas: Hermana[] }) {
+  const { slug } = producto
   const [variante, setVariante] = useState<number | null>(0)
   const [diseno, setDiseno] = useState<Diseno>(producto.variantes[0].diseno)
   const [historial, setHistorial] = useState<Diseno[]>([])
@@ -204,7 +204,6 @@ export function Estudio({ slug }: { slug: string }) {
   const anchoMolde = Math.round(2 * (MOLDES[diseno.prenda].x1 - MOLDES[diseno.prenda].x0) * 10) / 10
   const pieza = diseno.arte.find((a) => a.id === elegida)
   const numeroPuesto = diseno.arte.find((a) => esNumero(a) && a.cara === 'espalda')
-  const hermanas = COLECCION.filter((p) => p.slug !== slug && p.prenda === producto.prenda).concat(COLECCION.filter((p) => p.prenda !== producto.prenda)).slice(0, 5)
   const oscuro = luminancia(fondo) < 0.4
 
   function cambiarNumero(crudo: string) {
@@ -228,7 +227,7 @@ export function Estudio({ slug }: { slug: string }) {
         {estado !== 'lista' && (
           <div className="chi-espera">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/la-chilinga/fotos/${slug}-tres.webp`} alt={producto.nombre} />
+            <img src={fotoDe(producto, 'tres')} alt={producto.nombre} />
             <p role="status">{estado === 'error' ? 'Tu navegador no pudo mostrar el 3D. Activá la aceleración por hardware o probá con otro.' : 'Cosiendo la prenda…'}</p>
           </div>
         )}
@@ -339,12 +338,7 @@ export function Estudio({ slug }: { slug: string }) {
         </div>
       </div>
 
-      <nav className="chi-otras" aria-label="Otras prendas">
-        <h2>Seguí mirando</h2>
-        <ul>{hermanas.map((p) => <li key={p.slug}><Link href={`/la-chilinga/${p.slug}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/la-chilinga/fotos/${p.slug}-tres.webp`} alt="" loading="lazy" /><span>{p.nombre}</span></Link></li>)}</ul>
-      </nav>
+      <Otras prendas={hermanas} />
     </div>
   )
 }

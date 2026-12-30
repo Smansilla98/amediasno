@@ -69,10 +69,21 @@ export type Arte = {
   | { tipo: 'texto'; texto: string; fuente: Fuente; color: string }
 )
 
+/** Rectángulo de una imagen del estudio: x desde el eje de la prenda, y desde el hombro (o la cintura) hacia abajo. */
+export type Marco = { x: number; y: number; w: number; h: number }
+export type Panel = Marco & { frente?: string; espalda?: string }
+/** Lo impreso en el estudio 2D, por panel, para pintarlo sobre un molde cosido. `ancho` y `largo`: medidas del diseño. */
+export type Estampa = { ancho: number; largo: number; cuerpo?: Panel; mangas?: Panel & { eje: [Punto, Punto] } }
+/** Prenda sin molde cosido: el volumen se arma inflando su silueta. `abre`: bocas por donde la tela no se cierra. */
+export type Dibujo = Marco & { frente: string; espalda: string; abre: Punto[][]; grosor: number; brillo: number; interior: string }
+
 export type Diseno = {
   prenda: PrendaId
   colores: { cuerpo: string } & Partial<Record<Parte, string>>
   capas: Capa[]
   trama?: Trama
   arte: Arte[]
+  estampa?: Estampa
+  /** Si está, se muestra esto y lo demás sólo sirve de referencia. */
+  dibujo?: Dibujo
 }
